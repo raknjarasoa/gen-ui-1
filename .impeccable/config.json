@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          ".lavish/plan-generative-ui/index.html"
+        ],
+        "createdAt": "2026-11-30T18:30:53.693Z",
+        "reason": "agent: false positive, sizes come from Tailwind runtime classes (h1 48px, h2 30px, h3 20px, body 14-16px) the static scan cannot see; verified on headless Chrome screenshot"
+      }
+    ]
+  }
+}
