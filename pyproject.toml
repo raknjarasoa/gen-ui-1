@@ -1,0 +1,30 @@
+[project]
+name = "generative-ui"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.8", "httpx>=0.28"]
+
+[tool.uv.workspace]
+members = ["apps/mcp-pnl", "apps/data-agent", "apps/orchestrator", "libs/py-common", "libs/catalog", "libs/extras/py-replay"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "--import-mode=importlib"
+# a2a-sdk warns about its legacy OpenTelemetry hook, which this project does not use.
+filterwarnings = ["ignore:Legacy A2A tracing is deprecated:DeprecationWarning"]
+
+[tool.uv.sources]
+py-common = { workspace = true }
+pnl-catalog = { workspace = true }
+py-replay = { workspace = true }

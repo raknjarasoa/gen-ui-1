@@ -1,0 +1,289 @@
+@import 'highcharts/css/highcharts.css';
+
+:root {
+  color-scheme: light dark;
+  --font: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --surface-2: #eef1f4;
+  --border: #dde2e8;
+  --text: #17202a;
+  --text-muted: #5b6875;
+  --accent: #0d7a6b;
+  --accent-soft: rgb(13 122 107 / 0.16);
+  --on-accent: #ffffff;
+  --pos: #0d7a6b;
+  --neg: #c0362c;
+  --neg-soft: #fbe9e7;
+  --warn: #9a6700;
+  --shadow: 0 1px 2px rgb(16 24 40 / 0.06);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1418;
+    --surface: #161d23;
+    --surface-2: #1f2830;
+    --border: #2c3741;
+    --text: #e6ebef;
+    --text-muted: #94a2ae;
+    --accent: #3cc1ab;
+    --accent-soft: rgb(60 193 171 / 0.2);
+    --on-accent: #06201b;
+    --pos: #3cc1ab;
+    --neg: #ff7a6e;
+    --neg-soft: #3a1d1a;
+    --warn: #e3b341;
+    --shadow: none;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- A2UI generated surfaces ---- */
+a2ui-v09-surface h3,
+a2ui-v09-surface .a2ui-text {
+  margin: 0 0 4px;
+}
+
+.kpis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 8px 0 4px;
+}
+
+.kpi {
+  display: grid;
+  gap: 4px;
+  min-width: 180px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.kpi-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.kpi-value {
+  font-size: 24px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--pos);
+}
+
+.kpi.negative .kpi-value {
+  color: var(--neg);
+}
+
+.kpi.warning .kpi-value {
+  color: var(--warn);
+}
+
+.kpi-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+  max-width: 280px;
+}
+
+.chart {
+  position: relative;
+  min-height: 280px;
+  margin-top: 8px;
+}
+
+/* Generated components must be able to shrink when a side pane opens. */
+a2ui-v09-surface,
+a2ui-v09-component-host,
+genui-kpi,
+genui-pnl-chart,
+genui-pnl-grid,
+genui-waterfall {
+  display: block;
+  min-width: 0;
+}
+
+.grid {
+  display: block;
+  margin-top: 12px;
+}
+
+.pnl-negative {
+  color: var(--neg);
+}
+
+/* ---- Highcharts styled mode: colors come from the theme variables ---- */
+.highcharts-container {
+  --highcharts-background-color: transparent;
+  --highcharts-neutral-color-100: var(--text);
+  --highcharts-neutral-color-80: var(--text);
+  --highcharts-neutral-color-60: var(--text-muted);
+  --highcharts-neutral-color-40: var(--text-muted);
+  --highcharts-neutral-color-20: var(--border);
+  --highcharts-neutral-color-10: var(--border);
+  --highcharts-neutral-color-5: var(--surface-2);
+  --highcharts-neutral-color-3: var(--surface-2);
+  --highcharts-color-0: var(--pos);
+  font-family: var(--font);
+}
+
+.highcharts-point.pnl-positive {
+  fill: var(--pos);
+  stroke: var(--pos);
+}
+
+.highcharts-point.pnl-negative {
+  fill: var(--neg);
+  stroke: var(--neg);
+}
+
+.highcharts-point.pnl-total {
+  fill: var(--text-muted);
+  stroke: var(--text-muted);
+}
+
+/* ---- Inspector (libs/extras/web-inspector) ---- */
+inspector-panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+}
+
+.inspector-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.inspector-head h2 {
+  font-size: 14px;
+  margin: 0;
+}
+
+.inspector-head .count {
+  color: var(--text-muted);
+  font-size: 12px;
+  margin-right: auto;
+}
+
+.inspector-head .filters {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  order: 3;
+}
+
+.inspector-head .chip,
+.inspector-head .ghost {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font: 12px var(--mono);
+  cursor: pointer;
+}
+
+.inspector-head .chip.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  font: 12px/1.4 var(--mono);
+}
+
+.events li {
+  border-bottom: 1px solid var(--border);
+}
+
+.events summary {
+  display: grid;
+  grid-template-columns: auto auto auto minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+  padding: 6px 16px;
+  cursor: pointer;
+}
+
+.events summary .summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.events time,
+.events .run {
+  color: var(--text-muted);
+}
+
+.events .channel {
+  border-radius: 4px;
+  padding: 1px 5px;
+  background: var(--surface-2);
+}
+
+.events .channel.a2ui {
+  color: var(--accent);
+}
+
+.events .channel.action {
+  color: var(--warn);
+}
+
+.events .channel.error {
+  color: var(--neg);
+}
+
+.events pre {
+  margin: 0;
+  padding: 8px 16px 12px;
+  background: var(--surface-2);
+  overflow-x: auto;
+  max-height: 320px;
+}
+
+.events .empty {
+  padding: 24px 16px;
+  color: var(--text-muted);
+  font-family: var(--font);
+}

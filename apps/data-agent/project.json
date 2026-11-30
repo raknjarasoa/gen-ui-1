@@ -1,0 +1,11 @@
+{
+  "name": "data-agent",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "tags": ["lang:python"],
+  "targets": {
+    "serve": { "command": "uv run python -m data_agent.main" },
+    "test": { "command": "uv run pytest {projectRoot}" },
+    "lint": { "command": "uv run ruff check {projectRoot} && uv run ruff format --check {projectRoot}" }
+  }
+}

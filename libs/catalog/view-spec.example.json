@@ -1,0 +1,8 @@
+{
+  "views": ["kpi", "chart", "grid"],
+  "measures": ["pnl_daily"],
+  "groupBy": ["desk", "book"],
+  "filters": { "desk": ["Equity Derivatives"] },
+  "asOf": "2026-11-27",
+  "chart": { "type": "column", "x": "desk", "y": "pnl_daily" }
+}

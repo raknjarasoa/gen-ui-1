@@ -1,0 +1,13 @@
+{
+  "name": "web",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "tags": ["lang:ts"],
+  "implicitDependencies": ["web-genui", "web-inspector"],
+  "targets": {
+    "serve": { "command": "ng serve", "options": { "cwd": "apps/web" } },
+    "build": { "command": "ng build", "options": { "cwd": "apps/web" }, "outputs": ["{workspaceRoot}/dist/apps/web"] },
+    "lint": { "command": "prettier --check apps/web/src apps/web/e2e" },
+    "e2e": { "command": "playwright test -c apps/web/e2e/playwright.config.ts" }
+  }
+}

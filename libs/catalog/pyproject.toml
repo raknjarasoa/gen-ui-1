@@ -1,0 +1,14 @@
+[project]
+name = "pnl-catalog"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = ["pydantic", "jsonpatch"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv.sources]
+py-common = { workspace = true }
+pnl-catalog = { workspace = true }
+py-replay = { workspace = true }

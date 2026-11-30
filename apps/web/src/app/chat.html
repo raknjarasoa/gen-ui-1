@@ -1,0 +1,52 @@
+<ol class="log" #log aria-live="polite" aria-label="Conversation">
+  @for (m of agent.messages(); track $index) {
+    @switch (m.role) {
+      @case ('tool') {
+        <li class="tool">
+          <span class="tool-chip">⚙ {{ m.text }}</span>
+        </li>
+      }
+      @default {
+        <li class="msg {{ m.role }}">{{ m.text }}</li>
+      }
+    }
+  } @empty {
+    <li class="intro">
+      <p>
+        Posez une question sur le PnL. L’agent répond avec une <strong>interface</strong> construite à partir du
+        catalogue de composants.
+      </p>
+    </li>
+  }
+  @if (agent.running()) {
+    <li class="msg pending" role="status"><span class="dot"></span>{{ agent.activity() }}</li>
+  }
+</ol>
+
+<div class="suggestions" role="group" aria-label="Suggestions">
+  @for (s of suggestions; track s) {
+    <button type="button" class="chip" [disabled]="agent.running()" (click)="submit(s)">{{ s }}</button>
+  }
+  @if (grid.selected().length) {
+    <button type="button" class="chip accent" [disabled]="agent.running()" (click)="submit('Explique ma sélection')">
+      Explique ma sélection
+    </button>
+  }
+</div>
+
+@if (grid.selected().length) {
+  <p class="selection">{{ grid.selected().length }} ligne(s) sélectionnée(s) : envoyées avec la prochaine question.</p>
+}
+
+<form class="composer" (submit)="$event.preventDefault(); submit()">
+  <label for="prompt" class="sr-only">Votre question</label>
+  <textarea
+    id="prompt"
+    rows="2"
+    placeholder="Ex. PnL MTD du desk Equity Derivatives par book"
+    [value]="draft()"
+    (input)="draft.set($any($event.target).value)"
+    (keydown)="onKey($event)"
+  ></textarea>
+  <button type="submit" class="send" [disabled]="!draft().trim()" aria-label="Envoyer">↑</button>
+</form>

@@ -1,0 +1,68 @@
+[
+  {
+    "when": "explique.*s[ée]lection.*?(?P<book>[A-Z0-9]{2,3}-[A-Z]{3}-\\d{2})",
+    "steps": [
+      {"call": {"name": "explain_pnl", "args": {"question": "Explique le PnL du book {book}"}}},
+      {"text": "{explication}"}
+    ]
+  },
+  {
+    "when": "pourquoi.*?(?P<book>[A-Z0-9]{2,3}-[A-Z]{3}-\\d{2})",
+    "steps": [
+      {"call": {"name": "explain_pnl", "args": {"question": "Pourquoi le book {book} perd-il autant ?"}}},
+      {"text": "{explication}"}
+    ]
+  },
+  {
+    "when": "trader.*(mtd|month)|(mtd|month).*trader",
+    "steps": [
+      {"call": {"name": "patch_view", "args": {"ops": [
+        {"op": "replace", "path": "/groupBy", "value": ["trader"]},
+        {"op": "add", "path": "/measures/-", "value": "pnl_mtd"}
+      ]}}},
+      {"text": "Vue regroupée par trader avec le PnL MTD : {totaux.pnl_mtd:,.0f} EUR en MTD, {totaux.pnl_daily:,.0f} EUR sur la séance."}
+    ]
+  },
+  {
+    "when": "tableau seul|seulement (le |la )?(tableau|grille)",
+    "steps": [
+      {"call": {"name": "patch_view", "args": {"ops": [{"op": "replace", "path": "/views", "value": ["grid"]}]}}},
+      {"text": "Je n'affiche plus que la grille."}
+    ]
+  },
+  {
+    "when": "ajoute.*(graphique|graphe|chart)",
+    "steps": [
+      {"call": {"name": "patch_view", "args": {"ops": [{"op": "replace", "path": "/views", "value": ["kpi", "chart", "grid"]}]}}},
+      {"text": "Graphique et KPI ajoutés à la vue."}
+    ]
+  },
+  {
+    "when": "export",
+    "steps": [
+      {"call": {"name": "export_csv", "args": {}}},
+      {"text": "Export CSV lancé avec les filtres et colonnes visibles."}
+    ]
+  },
+  {
+    "when": "book (?P<book>[A-Z0-9]{2,3}-[A-Z]{3}-\\d{2}).*trader",
+    "steps": [
+      {"call": {"name": "show_pnl", "args": {"spec": {"measures": ["pnl_daily"], "groupBy": ["trader"], "filters": {"book": ["{book}"]}}}}},
+      {"text": "PnL du {date} pour le book {book} : {totaux.pnl_daily:,.0f} EUR."}
+    ]
+  },
+  {
+    "when": "ytd",
+    "steps": [
+      {"call": {"name": "show_pnl", "args": {"spec": {"measures": ["pnl_ytd"], "groupBy": ["desk"]}}}},
+      {"text": "PnL YTD au {date} : {totaux.pnl_ytd:,.0f} EUR."}
+    ]
+  },
+  {
+    "when": "pnl",
+    "steps": [
+      {"call": {"name": "show_pnl", "args": {"spec": {"measures": ["pnl_daily"], "groupBy": ["desk"]}}}},
+      {"text": "PnL de la séance du {date} : {totaux.pnl_daily:,.0f} EUR, réparti par desk ci-contre."}
+    ]
+  }
+]

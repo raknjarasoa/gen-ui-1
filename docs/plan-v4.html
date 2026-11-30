@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="fr" data-theme="luxury">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan v4 - Generative UI PnL</title>
+<script type="application/json" data-lavish-revisions>
+[{ "id": "r4", "label": "v4", "timestamp": "2026-11-30T21:00:00Z", "summary": "Intègre la revue du plan v3" }]
+</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5.5.19/daisyui.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5.5.19/themes.css">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.2.4/dist/index.global.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :where(.grid, .flex) > * { min-width: 0; }
+  :where(p, h1, h2, h3, li, td, th, .badge) { overflow-wrap: anywhere; }
+  :where(svg) { max-width: 100%; height: auto; }
+  body { background: var(--color-base-100); color: var(--color-base-content); }
+  svg text { fill: currentColor; font-family: ui-sans-serif, system-ui, sans-serif; }
+  svg .box { fill: var(--color-base-200); stroke: color-mix(in oklab, var(--color-base-content) 35%, transparent); stroke-width: 1.5; }
+  svg .box-p { fill: color-mix(in oklab, var(--color-primary) 14%, var(--color-base-200)); stroke: var(--color-primary); stroke-width: 1.8; }
+  svg .box-s { fill: color-mix(in oklab, var(--color-secondary) 14%, var(--color-base-200)); stroke: var(--color-secondary); stroke-width: 1.8; }
+  svg .box-a { fill: color-mix(in oklab, var(--color-accent) 14%, var(--color-base-200)); stroke: var(--color-accent); stroke-width: 1.8; }
+  svg .box-w { fill: color-mix(in oklab, var(--color-warning) 14%, var(--color-base-200)); stroke: var(--color-warning); stroke-width: 1.8; }
+  svg .title { font-weight: 700; font-size: 16px; }
+  svg .sub { font-size: 12.5px; opacity: .85; }
+  svg .lbl { font-size: 12.5px; font-weight: 600; }
+  svg .mono { font-family: ui-monospace, monospace; font-size: 12px; }
+  svg .edge { stroke: currentColor; stroke-width: 1.8; fill: none; }
+  svg .dash { stroke-dasharray: 6 5; opacity: .75; }
+  svg .lane { stroke: currentColor; opacity: .25; stroke-dasharray: 4 6; }
+  svg .zone { fill: none; stroke: currentColor; stroke-dasharray: 3 5; opacity: .45; }
+  pre { white-space: pre; overflow-x: auto; }
+  h2 { scroll-margin-top: 1rem; }
+</style>
+</head>
+<body class="min-h-screen">
+<main class="max-w-6xl mx-auto px-4 py-8 space-y-14">
+
+<!-- HEADER -->
+<header class="space-y-3">
+  <div class="text-sm opacity-60">Plan · v4 · 30/11/2026 · revue v3 intégrée</div>
+  <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight">Generative UI de référence · PnL</h1>
+  <p class="text-lg opacity-80 max-w-3xl">Un agent répond à une question PnL avec <b>un cockpit</b> (KPI, Highcharts, AG Grid) au lieu d'un texte. Code minimal, chaque protocole visible et loggé.</p>
+  <div class="flex flex-wrap gap-2">
+    <span class="badge badge-primary">Angular 21</span>
+    <span class="badge badge-secondary">Google ADK (Python)</span>
+    <span class="badge badge-secondary">Qwen on-prem (API OpenAI)</span>
+    <span class="badge badge-accent">Nx + uv</span>
+    <span class="badge badge-outline">AG-UI</span><span class="badge badge-outline">A2UI</span><span class="badge badge-outline">A2A</span><span class="badge badge-outline">MCP</span>
+  </div>
+  <div class="overflow-x-auto rounded-box border border-base-content/10">
+  <table class="table table-sm">
+    <thead><tr><th>Décidé</th><th>Conséquence</th></tr></thead>
+    <tbody>
+      <tr><td>Google ADK</td><td>A2A natif (<code>to_a2a</code> / <code>RemoteA2aAgent</code>), AG-UI via <code>ag_ui_adk</code>, MCP via <code>McpToolset</code>, <code>adk web</code> gratuit pour débugger.</td></tr>
+      <tr><td>LLM on-prem compatible OpenAI, pas Gemini</td><td><code>LiteLlm(model="openai/&lt;modèle&gt;", api_base=LLM_BASE_URL)</code>. Le serveur doit gérer le <b>tool calling</b>.</td></tr>
+      <tr><td>A2UI produit par l'orchestrateur seul</td><td>Les agents data renvoient des chiffres, jamais de l'UI.</td></tr>
+      <tr><td>Bonus isolés</td><td>Tout dans <code>libs/extras/*</code>. Le chemin principal se lit sans eux.</td></tr>
+      <tr data-lavish-revision="r4"><td>Datasets = calcul de PnL</td><td>D'abord une fixture minuscule calculable à la main (210 EUR), puis un jeu généré. Positions par book × <b>trader</b> × instrument.</td></tr>
+      <tr><td>Modèle : <code>qwen3.8-27b</code> on-prem</td><td>Tool calling à activer côté serveur (vLLM : parser d'outils Qwen, à vérifier au spike).</td></tr>
+      <tr><td>Builder GridConfig côté Angular</td><td>L'agent envoie un ViewSpec. Variante back documentée dans un ADR à explorer plus tard.</td></tr>
+      <tr data-lavish-revision="r4"><td>AG Grid Enterprise + Highcharts sous licence</td><td>Un seul chemin : Enterprise remplace la mention Community de la demande initiale (ADR-005). Clés par env, sans clé : filigrane.</td></tr>
+      <tr><td>Bonus retenus : inspecteur + replay</td><td>Dans <code>libs/extras/</code>. Evals, OTel, MCP Apps, auth A2A : plus tard.</td></tr>
+      <tr><td>Docs</td><td><code>docs/</code> garde architecture, diagrammes cibles et décisions (ADR), dont Highcharts MCP.</td></tr>
+    </tbody>
+  </table>
+  </div>
+</header>
+
+<!-- 0. REVUE -->
+<section class="space-y-4" id="revue-v3" data-lavish-revision="r4">
+  <h2 class="text-3xl font-bold">Ce que la revue v3 a changé</h2>
+  <div class="grid md:grid-cols-2 gap-4">
+    <div class="card bg-base-200 border-l-4 border-success"><div class="card-body p-5">
+      <h3 class="font-bold">Repris</h3>
+      <ul class="text-sm list-disc ml-5 space-y-1">
+        <li>Positions attribuées par trader, fixture vérifiable à la main (§5)</li>
+        <li>Vue, lignes et totaux publiés ensemble : plus de KPI périmé (Q2)</li>
+        <li>Mesures uniques après patch, syntaxe A2UI v0.9 corrigée (Q2)</li>
+        <li>Le ViewSpec choisit aussi les vues affichées : <code>views</code> (Q1)</li>
+        <li>Sélection envoyée avec l'action, pas de browser tool pour ça (Q3)</li>
+        <li>Test sentinelle : prouve que les lignes restent hors prompt (§8)</li>
+        <li><code>--parallel=4</code> pour les 4 serveurs, cibles <code>uv run</code> sans plugin Python (§6)</li>
+        <li>Trajet complet le plus court d'abord, critère de passage explicite (§9)</li>
+      </ul>
+    </div></div>
+    <div class="card bg-base-200 border-l-4 border-warning"><div class="card-body p-5">
+      <h3 class="font-bold">Écarté ou reporté</h3>
+      <ul class="text-sm list-disc ml-5 space-y-1">
+        <li><b>Double chemin Community + Enterprise</b> : écarté, un seul chemin Enterprise (ADR-005).</li>
+        <li><b>Sérialisation serveur des mises à jour</b> : remplacée par l'annulation du run précédent côté front.</li>
+        <li><b>Restaurer la vue après rechargement</b> : reporté, demande un stockage de session.</li>
+        <li><b>Chemin data sans LLM</b> : reporté, décidé après mesure de latence au 1er parcours.</li>
+      </ul>
+    </div></div>
+  </div>
+</section>
+
+<!-- 1. PROTOCOLES -->
+<section class="space-y-4" id="protocoles">
+  <h2 class="text-3xl font-bold">1 · Qui parle à qui, avec quoi</h2>
+  <div class="grid md:grid-cols-5 gap-3">
+    <div class="card card-border bg-base-200"><div class="card-body p-4"><h3 class="font-bold text-primary">AG-UI</h3><p class="text-sm">Le <b>tuyau</b> agent ↔ navigateur. Événements SSE.</p></div></div>
+    <div class="card card-border bg-base-200"><div class="card-body p-4"><h3 class="font-bold text-primary">A2UI</h3><p class="text-sm">Le <b>contenu UI</b> : JSON déclaratif, voyage dans AG-UI.</p></div></div>
+    <div class="card card-border bg-base-200"><div class="card-body p-4"><h3 class="font-bold text-secondary">A2A</h3><p class="text-sm">Agent ↔ <b>agent</b>. Délégation (Agent Card).</p></div></div>
+    <div class="card card-border bg-base-200"><div class="card-body p-4"><h3 class="font-bold text-accent">MCP</h3><p class="text-sm">Agent ↔ <b>outils / données</b>.</p></div></div>
+    <div class="card card-border bg-base-200"><div class="card-body p-4"><h3 class="font-bold">Catalogue</h3><p class="text-sm">Liste blanche des composants affichables.</p></div></div>
+  </div>
+</section>
+
+<!-- 2. ARCHITECTURE -->
+<section class="space-y-4" id="architecture">
+  <h2 class="text-3xl font-bold">2 · Architecture cible</h2>
+  <figure class="card bg-base-100 border border-base-content/10 p-3">
+  <svg viewBox="0 0 1000 480" role="img" aria-labelledby="arch-t">
+    <title id="arch-t">Architecture cible</title>
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" /></marker></defs>
+
+    <g id="node-llm"><title>LLM on-prem compatible OpenAI</title>
+      <rect class="box-w" x="390" y="14" width="240" height="50" rx="10" />
+      <text class="lbl" x="510" y="36" text-anchor="middle">LLM on-prem</text>
+      <text class="sub" x="510" y="54" text-anchor="middle">API compatible OpenAI</text>
+      <path class="edge dash" d="M510 64 V108" />
+      <path class="edge dash" d="M630 40 H760" />
+    </g>
+
+    <g id="node-web"><title>apps/web - Angular 21</title>
+      <rect class="box-p" x="20" y="110" width="240" height="210" rx="12" />
+      <text class="title" x="36" y="138">apps/web · Angular 21</text>
+      <text class="mono" x="36" y="158" opacity=".7">:4200</text>
+      <text class="sub" x="36" y="184">• client AG-UI</text>
+      <text class="sub" x="36" y="205">• renderer A2UI</text>
+      <text class="sub" x="36" y="226">• catalogue : Text, Kpi,</text>
+      <text class="sub" x="48" y="244">Chart, Cockpit</text>
+      <text class="sub" x="36" y="266">• builder GridConfig</text>
+      <text class="sub" x="36" y="288">• browser tools</text>
+    </g>
+
+    <g id="node-orch"><title>apps/orchestrator - agent UI ADK</title>
+      <rect class="box-s" x="390" y="110" width="240" height="210" rx="12" />
+      <text class="title" x="406" y="138">apps/orchestrator</text>
+      <text class="mono" x="406" y="158" opacity=".7">FastAPI :8000 /agui</text>
+      <text class="sub" x="406" y="184">• ADK LlmAgent "UI"</text>
+      <text class="sub" x="406" y="205">• écrit / patche un ViewSpec</text>
+      <text class="sub" x="406" y="226">• valide → A2UI</text>
+      <text class="sub" x="406" y="247">• RemoteA2aAgent</text>
+      <text class="sub" x="406" y="268">• serveur = ag_ui_adk</text>
+    </g>
+
+    <g id="node-data"><title>apps/data-agent - agent A2A ADK</title>
+      <rect class="box-s" x="760" y="14" width="220" height="170" rx="12" />
+      <text class="title" x="776" y="42">apps/data-agent</text>
+      <text class="mono" x="776" y="62" opacity=".7">A2A :8001 (to_a2a)</text>
+      <text class="sub" x="776" y="88">• ADK LlmAgent "PnL"</text>
+      <text class="sub" x="776" y="110">• McpToolset</text>
+      <text class="sub" x="776" y="132">• raisonne : explain,</text>
+      <text class="sub" x="788" y="150">comparaisons</text>
+      <text class="sub" x="776" y="172">• chiffres + méta, pas d'UI</text>
+    </g>
+
+    <g id="node-mcp"><title>apps/mcp-pnl - serveur MCP</title>
+      <rect class="box-a" x="760" y="250" width="220" height="130" rx="12" />
+      <text class="title" x="776" y="278">apps/mcp-pnl</text>
+      <text class="mono" x="776" y="298" opacity=".7">FastMCP :8002</text>
+      <text class="sub" x="776" y="322">• semantic_layer</text>
+      <text class="sub" x="776" y="342">• compute_pnl, pnl_explain</text>
+      <text class="sub" x="776" y="364">• DuckDB · données PnL</text>
+    </g>
+
+    <g id="edge-agui"><title>AG-UI</title>
+      <path class="edge" d="M260 185 H388" marker-end="url(#ar)" />
+      <path class="edge" d="M390 245 H262" marker-end="url(#ar)" />
+      <text class="lbl" x="274" y="176">AG-UI · POST</text>
+      <text class="lbl" x="274" y="237">SSE events</text>
+      <text class="sub" x="274" y="265">+ A2UI JSON</text>
+    </g>
+    <g id="edge-a2a"><title>A2A</title>
+      <path class="edge" d="M630 160 L758 120" marker-end="url(#ar)" />
+      <text class="lbl" x="650" y="122">A2A</text>
+    </g>
+    <g id="edge-mcp"><title>MCP</title>
+      <path class="edge" d="M870 184 V248" marker-end="url(#ar)" />
+      <text class="lbl" x="880" y="222">MCP</text>
+    </g>
+    <g id="edge-mcp-direct"><title>Option : orchestrateur lit le MCP directement (métadonnées)</title>
+      <path class="edge dash" d="M630 290 L758 315" marker-end="url(#ar)" />
+      <text class="sub" x="640" y="330">MCP direct ? (voir Q4)</text>
+    </g>
+
+    <g id="node-catalog"><title>libs/catalog</title>
+      <path class="edge dash" d="M140 320 V350" /><path class="edge dash" d="M510 320 V350" />
+      <rect class="box" x="60" y="350" width="560" height="44" rx="10" />
+      <text class="lbl" x="78" y="377">libs/catalog · schémas des composants + ViewSpec (Python + TS)</text>
+    </g>
+    <g id="node-extras"><title>libs/extras - bonus isolés</title>
+      <rect class="box" x="650" y="400" width="330" height="40" rx="10" stroke-dasharray="5 4" />
+      <text class="sub" x="666" y="425">libs/extras : inspecteur · replay</text>
+    </g>
+    <g id="node-obs"><title>Logs</title>
+      <rect class="box" x="20" y="400" width="610" height="40" rx="10" stroke-dasharray="5 4" />
+      <text class="sub" x="36" y="425">Logs structlog + trace_id propagé web → AG-UI → A2A → MCP</text>
+    </g>
+  </svg>
+  </figure>
+</section>
+
+<!-- 3. QUESTIONS -->
+<section class="space-y-8" id="questions">
+  <h2 class="text-3xl font-bold">3 · Tes questions</h2>
+
+  <!-- Q5 GridConfig first: most important -->
+  <article class="card bg-base-200 border-l-4 border-primary" id="q-gridconfig"><div class="card-body p-5 space-y-4">
+    <h3 class="text-xl font-bold">Q1 · GridConfig énorme : qui porte la logique de build ?</h3>
+    <p><b>Aucun agent.</b> Un <b>builder déterministe</b> (du code, testé). Le LLM n'écrit jamais le GridConfig : il écrit un petit <b>ViewSpec</b> (l'intention, ~15 lignes) que le builder transforme en GridConfig + options Highcharts.</p>
+    <svg viewBox="0 0 1000 250" role="img" aria-labelledby="vs-t">
+      <title id="vs-t">Chaîne ViewSpec vers GridConfig</title>
+      <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" /></marker></defs>
+      <rect class="zone" x="255" y="8" width="230" height="160" rx="10" />
+      <text class="sub" x="370" y="26" text-anchor="middle">zone LLM</text>
+      <rect class="zone" x="505" y="8" width="485" height="160" rx="10" />
+      <text class="sub" x="747" y="26" text-anchor="middle">code déterministe, testé unitairement</text>
+      <g id="vs-data"><title>Data agent : semantic layer</title>
+        <rect class="box-s" x="20" y="45" width="210" height="100" rx="10" />
+        <text class="lbl" x="125" y="75" text-anchor="middle">Data agent</text>
+        <text class="sub" x="125" y="98" text-anchor="middle">semantic layer :</text>
+        <text class="sub" x="125" y="117" text-anchor="middle">mesures, dims, formats</text></g>
+      <g id="vs-llm"><title>UI agent écrit ViewSpec</title>
+        <rect class="box-w" x="270" y="45" width="200" height="100" rx="10" />
+        <text class="lbl" x="370" y="75" text-anchor="middle">UI agent (LLM)</text>
+        <text class="sub" x="370" y="98" text-anchor="middle">écrit ou patche</text>
+        <text class="sub" x="370" y="117" text-anchor="middle">le ViewSpec</text></g>
+      <g id="vs-valid"><title>Validation Python</title>
+        <rect class="box-s" x="520" y="45" width="200" height="100" rx="10" />
+        <text class="lbl" x="620" y="75" text-anchor="middle">Validation</text>
+        <text class="sub" x="620" y="98" text-anchor="middle">ViewSpec vs</text>
+        <text class="sub" x="620" y="117" text-anchor="middle">semantic layer</text></g>
+      <g id="vs-builder"><title>Builder GridConfig</title>
+        <rect class="box-p" x="770" y="45" width="205" height="100" rx="10" />
+        <text class="lbl" x="872" y="75" text-anchor="middle">Builder (Angular)</text>
+        <text class="sub" x="872" y="98" text-anchor="middle">ViewSpec → GridConfig</text>
+        <text class="sub" x="872" y="117" text-anchor="middle">+ options Highcharts</text></g>
+      <path class="edge" d="M230 95 H268" marker-end="url(#ar3)" />
+      <path class="edge" d="M470 95 H518" marker-end="url(#ar3)" />
+      <path class="edge" d="M720 95 H768" marker-end="url(#ar3)" />
+      <text class="sub" x="729" y="88">A2UI</text>
+      <path class="edge dash" d="M125 145 V205 H872 V147" marker-end="url(#ar3)" />
+      <text class="sub" x="420" y="225">formats, libellés, agrégations (métadonnées, pas de LLM)</text>
+      <path class="edge dash" d="M620 145 C 620 180, 400 180, 380 147" marker-end="url(#ar3)" />
+      <text class="sub" x="440" y="190">erreur → retry</text>
+    </svg>
+    <div class="grid md:grid-cols-2 gap-4">
+<pre class="mockup-code text-xs px-5" data-lavish-revision="r4"><code>// ViewSpec : ce que le LLM écrit
+{ "views":    ["kpi", "chart", "grid"],
+  "measures": ["pnl_daily"],
+  "groupBy":  ["desk", "book"],
+  "filters":  { "asOf": "2026-11-27",
+                "desk": ["Rates"] },
+  "sort":     [{ "by": "pnl_daily", "dir": "asc" }],
+  "chart":    { "type": "column",
+                "x": "desk", "y": "pnl_daily" } }</code></pre>
+      <ul class="text-sm list-disc ml-5 space-y-2">
+        <li><b>Pourquoi pas le LLM ?</b> Un GridConfig de 500+ lignes = lent, cher, fragile, surtout avec un modèle on-prem.</li>
+        <li><b>Pourquoi le builder côté Angular ?</b> Un GridConfig AG Grid contient des <b>fonctions</b> (formatters, renderers, comparateurs) non sérialisables. Et le même builder sert un cockpit <b>sans IA</b>.</li>
+        <li><b>Data agent</b> = sens métier (quelles mesures existent, comment on calcule le PnL). <b>UI agent</b> = intention de vue. <b>Builder</b> = rendu.</li>
+        <li><b>ADR à explorer plus tard</b> : builder côté back, exposé en tool <code>build_view(spec)</code>, front reçoit un GridConfig JSON (formatters référencés par nom). Avantages et contraintes à comparer.</li>
+      </ul>
+    </div>
+  </div></article>
+
+  <article class="card bg-base-200" id="q-patch"><div class="card-body p-5 space-y-4">
+    <h3 class="text-xl font-bold">Q2 · Sélection de composants dans le catalogue, puis patch d'un snapshot existant</h3>
+    <svg viewBox="0 0 1000 175" role="img" aria-labelledby="sel-t">
+      <title id="sel-t">Sélection des composants du catalogue</title>
+      <defs><marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" /></marker></defs>
+      <g><title>1 Catalogue</title><rect class="box" x="10" y="30" width="170" height="80" rx="10" /><text class="lbl" x="95" y="62" text-anchor="middle">① Catalogue</text><text class="sub" x="95" y="84" text-anchor="middle">noms + schémas</text></g>
+      <g><title>2 Prompt et tools</title><rect class="box" x="210" y="30" width="170" height="80" rx="10" /><text class="lbl" x="295" y="62" text-anchor="middle">② Prompt + tools</text><text class="sub" x="295" y="84" text-anchor="middle">render(), patch_view()</text></g>
+      <g><title>3 LLM choisit</title><rect class="box-w" x="410" y="30" width="170" height="80" rx="10" /><text class="lbl" x="495" y="62" text-anchor="middle">③ LLM choisit</text><text class="sub" x="495" y="84" text-anchor="middle">appelle un tool</text></g>
+      <g><title>4 Validation</title><rect class="box-s" x="610" y="30" width="170" height="80" rx="10" /><text class="lbl" x="695" y="62" text-anchor="middle">④ Validation</text><text class="sub" x="695" y="84" text-anchor="middle">Pydantic</text></g>
+      <g><title>5 A2UI vers Angular</title><rect class="box-p" x="810" y="30" width="180" height="80" rx="10" /><text class="lbl" x="900" y="62" text-anchor="middle">⑤ A2UI → Angular</text><text class="sub" x="900" y="84" text-anchor="middle">renderer + catalogue</text></g>
+      <path class="edge" d="M180 70 H208" marker-end="url(#ar4)" /><path class="edge" d="M380 70 H408" marker-end="url(#ar4)" /><path class="edge" d="M580 70 H608" marker-end="url(#ar4)" /><path class="edge" d="M780 70 H808" marker-end="url(#ar4)" />
+      <path class="edge dash" d="M695 110 C 695 160, 495 160, 495 112" marker-end="url(#ar4)" />
+      <text class="sub" x="530" y="165">invalide → erreur renvoyée au LLM (1 retry)</text>
+    </svg>
+    <p class="text-sm">Le LLM ne "dessine" pas : il <b>appelle un tool</b> dont le schéma <i>est</i> le catalogue. Il ne peut donc produire que des composants connus. Les messages A2UI v0.9 sont 4 : <code>createSurface</code>, <code>updateComponents</code> (ajout/remplacement par <code>id</code>), <code>updateDataModel</code> (par chemin), <code>deleteSurface</code>.</p>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div><div class="badge badge-primary mb-2">Snapshot : 1er rendu</div>
+<pre class="mockup-code text-xs px-5" data-lavish-revision="r4"><code>{"createSurface": {"surfaceId": "main", "catalogId": "pnl/v1"}}
+{"updateComponents": {"surfaceId": "main", "components": [
+  {"id": "root",  "component": "Column",
+   "children": ["kpi", "chart", "grid"]},
+  {"id": "kpi",   "component": "Kpi",
+   "value": {"path": "/totals/pnl_daily"}},
+  {"id": "chart", "component": "Chart", "spec": {"path": "/view"}},
+  {"id": "grid",  "component": "Cockpit",
+   "spec": {"path": "/view"}, "rows": {"path": "/rows"}} ]}}
+{"updateDataModel": {"surfaceId": "main", "path": "/",
+  "value": {"view": {...}, "rows": [...], "totals": {...}}}}
+// chaque message porte aussi "version" (valeur exacte au spike)</code></pre></div>
+      <div><div class="badge badge-secondary mb-2">Patch : "groupe par trader, ajoute le MTD"</div>
+<pre class="mockup-code text-xs px-5" data-lavish-revision="r4"><code>// 1. le LLM appelle patch_view() en JSON Patch (RFC 6902)
+[ {"op": "replace", "path": "/groupBy",    "value": ["trader"]},
+  {"op": "add",     "path": "/measures/-", "value": "pnl_mtd"} ]
+// 2. serveur : applique au ViewSpec de CETTE surface,
+//    valide le ViewSpec complet (mesures uniques, champs connus),
+//    recalcule une fois : lignes + totaux
+// 3. un seul message, vue + lignes + totaux ensemble,
+//    ids des composants inchangés
+{"updateDataModel": {"surfaceId": "main", "path": "/",
+  "value": {"view": {...}, "rows": [...], "totals": {...}}}}</code></pre></div>
+    </div>
+    <div class="overflow-x-auto"><table class="table table-sm">
+      <thead><tr><th>Changement</th><th>Message</th><th>Exemple</th></tr></thead>
+      <tbody>
+        <tr data-lavish-revision="r4"><td>Données / vue seulement</td><td><code>updateDataModel</code> à la racine : vue + lignes + totaux</td><td>filtre, regroupement, nouvelle mesure</td></tr>
+        <tr data-lavish-revision="r4"><td>Vues affichées (<code>views</code>)</td><td><code>updateComponents</code> (ids existants gardés) + <code>updateDataModel</code></td><td>"tableau seul", "ajoute un graphe"</td></tr>
+        <tr><td>Écran neuf</td><td><code>createSurface</code></td><td>PnL explain dans un panneau</td></tr>
+      </tbody></table></div>
+    <ul class="text-sm opacity-80 list-disc ml-5 space-y-1" data-lavish-revision="r4">
+      <li><b>Sens retour</b> : si l'utilisateur change lui-même la grille, le ViewSpec courant et les ids sélectionnés repartent avec l'action suivante. Mécanisme exact (contexte d'action A2UI ou state AG-UI) à confirmer au spike.</li>
+      <li><b>Clics rapides</b> : une nouvelle action annule le run en cours côté front (<code>AbortController</code>). Le dernier filtre gagne, sans code serveur.</li>
+      <li>Le JSON Patch modifie le ViewSpec (donnée de l'application). Les messages A2UI ne font que mettre l'écran à jour.</li>
+    </ul>
+  </div></article>
+
+  <div class="grid md:grid-cols-2 gap-4 items-start">
+  <article class="card bg-base-200" id="q-browser-tools"><div class="card-body p-5 space-y-2">
+    <h3 class="text-lg font-bold">Q3 · Quand a-t-on besoin de browser tools ?</h3>
+    <p class="text-sm">Ce sont des tools <b>déclarés par Angular, exécutés dans le navigateur</b>, que l'agent appelle via AG-UI (ADK : <code>AGUIToolset()</code>). Utiles uniquement quand seul le navigateur sait ou peut faire :</p>
+    <ul class="text-sm list-disc ml-5">
+      <li>lire l'état local à la demande de l'agent</li>
+      <li>action locale : export CSV, copier, ouvrir un onglet</li>
+      <li>confirmation humaine (human-in-the-loop) avant une action</li>
+    </ul>
+    <p class="text-sm opacity-80">Pas besoin pour <b>afficher</b> : A2UI s'en charge. <span data-lavish-revision="r4">Pour "explique ma sélection", les ids des lignes partent <b>avec l'action</b> : pas besoin de tool. Dans la démo : <code>export_csv</code>, qui exporte exactement les filtres et colonnes visibles. Playwright sert à tester ce parcours, pas à l'agent.</span></p>
+  </div></article>
+
+  <article class="card bg-base-200" id="q-fastapi"><div class="card-body p-5 space-y-2">
+    <h3 class="text-lg font-bold">Q4 · UI agent et FastAPI : liés ou indépendants ?</h3>
+    <p class="text-sm"><b>Indépendants.</b> L'agent est un objet Python pur. FastAPI n'est qu'un <b>adaptateur</b> qui l'expose en AG-UI.</p>
+    <svg viewBox="0 0 500 200" role="img" aria-labelledby="ad-t">
+      <title id="ad-t">Un agent, plusieurs adaptateurs</title>
+      <rect class="box-w" x="160" y="75" width="180" height="50" rx="10" />
+      <text class="lbl" x="250" y="97" text-anchor="middle">agent.py</text>
+      <text class="sub" x="250" y="114" text-anchor="middle">LlmAgent, zéro HTTP</text>
+      <rect class="box-p" x="5" y="10" width="190" height="40" rx="8" /><text class="sub" x="100" y="35" text-anchor="middle">main.py · FastAPI → AG-UI</text>
+      <rect class="box-s" x="305" y="10" width="190" height="40" rx="8" /><text class="sub" x="400" y="35" text-anchor="middle">to_a2a() → A2A</text>
+      <rect class="box" x="5" y="150" width="190" height="40" rx="8" /><text class="sub" x="100" y="175" text-anchor="middle">pytest / replay</text>
+      <rect class="box" x="305" y="150" width="190" height="40" rx="8" /><text class="sub" x="400" y="175" text-anchor="middle">adk web (debug)</text>
+      <path class="edge" d="M100 50 L190 75" /><path class="edge" d="M400 50 L310 75" /><path class="edge" d="M100 150 L190 125" /><path class="edge" d="M400 150 L310 125" />
+    </svg>
+    <p class="text-sm opacity-80">Chaque app Python = <code>agent.py</code> (logique) + <code>main.py</code> (~10 lignes de serveur).</p>
+  </div></article>
+  </div>
+
+  <article class="card bg-base-200" id="q-mcp-direct"><div class="card-body p-5 space-y-2">
+    <h3 class="text-lg font-bold">Q5 · L'orchestrateur peut-il consommer le MCP directement ?</h3>
+    <p class="text-sm"><b>Oui</b> (ADK <code>McpToolset</code>, flèche pointillée du schéma). On garde le data-agent, mais voici quand chaque voie est la bonne :</p>
+    <div class="overflow-x-auto"><table class="table table-sm">
+      <thead><tr><th>MCP direct depuis l'UI agent</th><th>Passer par le data-agent (A2A)</th></tr></thead>
+      <tbody>
+        <tr><td>Lookup simple, sans raisonnement : liste des desks pour un filtre, métadonnées des mesures</td><td>Raisonnement multi-étapes : "pourquoi ce book perd 2M ?"</td></tr>
+        <tr><td>Latence et coût : évite un 2e appel LLM</td><td>Autre équipe propriétaire, déployé à part</td></tr>
+        <tr><td></td><td>Périmètre de sécurité d'accès aux données distinct, réutilisable par d'autres agents</td></tr>
+      </tbody></table></div>
+  </div></article>
+</section>
+
+<!-- 4. SEQUENCE -->
+<section class="space-y-4" id="flux">
+  <h2 class="text-3xl font-bold">4 · Une requête de bout en bout</h2>
+  <figure class="card bg-base-100 border border-base-content/10 p-3">
+  <svg viewBox="0 0 1000 540" role="img" aria-labelledby="seq-t">
+    <title id="seq-t">Séquence PnL</title>
+    <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" /></marker></defs>
+    <rect class="box-p" x="40"  y="16" width="160" height="40" rx="8" /><text class="lbl" x="120" y="41" text-anchor="middle">Angular</text>
+    <rect class="box-s" x="320" y="16" width="160" height="40" rx="8" /><text class="lbl" x="400" y="41" text-anchor="middle">Orchestrator</text>
+    <rect class="box-s" x="570" y="16" width="160" height="40" rx="8" /><text class="lbl" x="650" y="41" text-anchor="middle">Data agent</text>
+    <rect class="box-a" x="800" y="16" width="160" height="40" rx="8" /><text class="lbl" x="880" y="41" text-anchor="middle">MCP PnL</text>
+    <line class="lane" x1="120" y1="56" x2="120" y2="525" /><line class="lane" x1="400" y1="56" x2="400" y2="525" /><line class="lane" x1="650" y1="56" x2="650" y2="525" /><line class="lane" x1="880" y1="56" x2="880" y2="525" />
+    <g><title>1</title><path class="edge" d="M120 95 H396" marker-end="url(#ar2)" /><text class="sub" x="134" y="87">① "PnL d'hier par desk ?"</text></g>
+    <g><title>2</title><path class="edge" d="M400 145 H646" marker-end="url(#ar2)" /><text class="sub" x="414" y="137">② A2A message/send</text></g>
+    <g><title>3</title><path class="edge" d="M650 195 H876" marker-end="url(#ar2)" /><text class="sub" x="664" y="187">③ compute_pnl(desk, J-1)</text></g>
+    <g><title>4</title><path class="edge dash" d="M880 245 H654" marker-end="url(#ar2)" /><text class="sub" x="672" y="237">④ lignes + métadonnées</text></g>
+    <g><title>5</title><path class="edge dash" d="M650 295 H404" marker-end="url(#ar2)" /><text class="sub" x="414" y="287">⑤ artifact A2A (données)</text></g>
+    <g><title>6</title><rect class="box-w" x="330" y="312" width="140" height="44" rx="6" /><text class="sub" x="400" y="331" text-anchor="middle">LLM : ViewSpec</text><text class="sub" x="400" y="348" text-anchor="middle">+ validation</text>
+      <path class="edge dash" d="M396 380 H124" marker-end="url(#ar2)" /><text class="sub" x="134" y="372">⑥ SSE : A2UI snapshot</text></g>
+    <g><title>7</title><rect class="box-p" x="40" y="395" width="160" height="44" rx="6" /><text class="sub" x="120" y="414" text-anchor="middle">builder →</text><text class="sub" x="120" y="431" text-anchor="middle">KPI · Chart · Grid</text></g>
+    <g><title>8</title><path class="edge" d="M120 470 H396" marker-end="url(#ar2)" /><text class="sub" x="134" y="462">⑧ clic barre "Rates" (userAction)</text>
+      <text class="sub" x="414" y="475">→ patch_view → ②…⑤ → updateDataModel</text></g>
+    <text class="sub" x="40" y="515" opacity=".7">Chaque flèche = 1 ligne de log, même trace_id. Les lignes ne passent jamais dans le prompt.</text>
+  </svg>
+  </figure>
+</section>
+
+<!-- 5. DONNEES PNL -->
+<section class="space-y-4" id="pnl">
+  <h2 class="text-3xl font-bold">5 · Données de démo : un vrai calcul de PnL</h2>
+  <div class="grid md:grid-cols-2 gap-4">
+    <div class="overflow-x-auto rounded-box border border-base-content/10">
+    <table class="table table-sm">
+      <thead><tr><th>Dataset</th><th>Contenu</th></tr></thead>
+      <tbody>
+        <tr><td><code>books</code></td><td>book → desk → business line, devise</td></tr>
+        <tr><td><code>trades</code></td><td>date, book, trader, instrument, qty, prix</td></tr>
+        <tr data-lavish-revision="r4"><td><code>positions_eod</code></td><td>quantité <b>signée</b> par book × <b>trader</b> × instrument</td></tr>
+        <tr><td><code>market_eod</code></td><td>cours de clôture (étape explain : vol + sensibilités)</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="space-y-2 text-sm">
+      <div data-lavish-revision="r4" class="space-y-2">
+      <p><b>PnL jour</b> par trader = position(J-1) × (clôture J − clôture J-1) + Σ nouveaux trades × (clôture J − prix du trade). Le book = somme des traders.</p>
+      <p><b>Convention démo</b> : actions en EUR, multiplicateur 1, une seule devise. "Hier" = dernière séance de la fixture. Cours absent : ligne signalée, PnL non calculé (aucune interpolation silencieuse).</p>
+      <p><b>MTD / YTD</b> = somme des PnL jour depuis la 1re séance du mois / de l'année. Jamais de cumul de cumuls.</p>
+      <p><b>Ensuite</b> : jeu généré (seed fixe, ~5 desks, 20 books, 250 séances). <b>PnL explain</b> dans une étape à part : options liées à leur sous-jacent, sensibilités de J-1 pondérées par quantité, résiduel explicite, et une fixture qui contient vraiment la perte de 2 M du scénario.</p>
+      </div>
+      <p><b>Tools MCP sémantiques</b>, pas de SQL libre : <code>semantic_layer()</code>, <code>compute_pnl(measures, group_by, filters, as_of)</code>, <code>pnl_explain(book, date)</code>. Le LLM ne peut pas inventer une jointure fausse sur des chiffres financiers.</p>
+    </div>
+  </div>
+  <div class="card bg-base-200 border-l-4 border-primary" data-lavish-revision="r4"><div class="card-body p-4 space-y-2">
+    <h3 class="font-bold">Fixture minuscule, calculable à la main</h3>
+<pre class="mockup-code text-xs px-5"><code>Clôture J-1 : 50 EUR · clôture J : 52 EUR
+Alice : 60 titres, achète 10 à 51 EUR → 60 × 2 + 10 × 1 = 130 EUR
+Bob   : 40 titres                     → 40 × 2          =  80 EUR
+Book                                                     = 210 EUR</code></pre>
+    <p class="text-sm"><b>Test</b> : somme par trader = point Highcharts = KPI = 210 EUR. Cas ajoutés : une vente, une position courte, un cours absent.</p>
+  </div></div>
+  <div class="text-sm"><b>Scénarios de la démo :</b> ① PnL d'hier par desk → cockpit · ② clic "Rates" → drill · ③ "groupe par trader, ajoute MTD" → patch · ④ "pourquoi RATES-EUR-03 perd 2M ?" → waterfall PnL explain · ⑤ "exporte" → browser tool.</div>
+</section>
+
+<!-- 6. MONOREPO -->
+<section class="space-y-4" id="monorepo">
+  <h2 class="text-3xl font-bold">6 · Monorepo Nx + uv</h2>
+  <div class="grid md:grid-cols-2 gap-4">
+<pre class="mockup-code text-sm px-5"><code>generative-ui/
+├─ apps/
+│  ├─ web/            Angular 21
+│  ├─ orchestrator/   agent.py + main.py
+│  ├─ data-agent/     agent.py + main.py
+│  └─ mcp-pnl/        FastMCP + DuckDB
+├─ libs/
+│  ├─ catalog/        schémas composants + ViewSpec
+│  ├─ web-genui/      composants + builder GridConfig
+│  ├─ py-common/      logs, config LLM, trace_id
+│  └─ extras/         bonus isolés :
+│     ├─ web-inspector/
+│     └─ py-replay/
+├─ data/              générateur PnL (seed)
+├─ docs/              architecture, diagrammes, ADR
+├─ pyproject.toml     uv workspace
+└─ nx.json            cibles "uv run" (pas de plugin)</code></pre>
+    <div class="space-y-3 text-sm">
+      <div class="overflow-x-auto rounded-box border border-base-content/10">
+      <table class="table table-sm">
+        <thead><tr><th>Couche</th><th>Libs</th></tr></thead>
+        <tbody>
+          <tr><td>Front</td><td><code>@ag-ui/client</code>, <code>@a2ui/angular</code>, <code>ag-grid-angular</code> + <code>ag-grid-enterprise</code>, <code>highcharts-angular</code></td></tr>
+          <tr><td>Agents</td><td><code>google-adk[a2a]</code>, <code>ag-ui-adk</code>, <code>litellm</code>, <code>fastapi</code></td></tr>
+          <tr><td>Outils</td><td><code>mcp</code> (FastMCP), <code>duckdb</code></td></tr>
+          <tr><td>Logs</td><td><code>structlog</code></td></tr>
+        </tbody>
+      </table>
+      </div>
+      <div data-lavish-revision="r4"><kbd class="kbd kbd-sm">nx run-many -t serve --parallel=4</kbd> lance les 4 serveurs (Nx en lance 3 par défaut). Démarrage à froid et arrêt propre testés.</div>
+      <div>Angular 21, peer deps du renderer A2UI et SDK épinglés dans <code>package-lock</code> et <code>uv.lock</code>.</div>
+      <div>Env : <code>LLM_BASE_URL</code>, <code>LLM_MODEL</code>, <code>LLM_API_KEY</code></div>
+      <p><b>docs/</b> : <code>architecture.md</code> + les SVG de ce plan, <code>adr/</code> : 001 ADK, 002 ViewSpec + builder Angular, 003 builder back (à explorer), 004 Highcharts MCP non retenu, 005 AG Grid Enterprise seul, 1 page par concept.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7. HIGHCHARTS -->
+<section class="space-y-3" id="highcharts-mcp">
+  <h2 class="text-3xl font-bold">7 · Highcharts MCP → ADR dans docs</h2>
+  <p class="text-sm"><b>Non retenu au runtime.</b> Il sert un client LLM type chat (PNG, conseils). Ici Angular rend déjà Highcharts en natif et interactif à partir du ViewSpec : une image ferait perdre drill-down et thème, et ajouterait latence et dépendance. Usage possible : aide en dev dans l'IDE.</p>
+  <div role="alert" class="alert alert-soft alert-success text-sm"><span>Licence Highcharts : OK. Le waterfall du PnL explain demande le module <code>highcharts-more</code>.</span></div>
+</section>
+
+<!-- 8. A NE PAS RATER -->
+<section class="space-y-4" id="a-ne-pas-rater">
+  <h2 class="text-3xl font-bold">8 · Ce que tu pourrais rater</h2>
+  <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <div class="card bg-base-200 border-l-4 border-warning"><div class="card-body p-4"><h3 class="font-bold">🧱 AG Grid Enterprise</h3><p class="text-sm"><code>groupBy</code> → row grouping natif sur des lignes au grain trader. Les totaux affichés doivent égaler ceux de DuckDB : un test le vérifie.</p></div></div>
+    <div class="card bg-base-200 border-l-4 border-error"><div class="card-body p-4"><h3 class="font-bold">🛠️ LLM on-prem</h3><p class="text-sm">Qwen 27B : tool calling à activer côté serveur (vLLM : <code>--enable-auto-tool-choice</code> + parser Qwen). Schémas courts, d'où le ViewSpec.</p></div></div>
+    <div class="card bg-base-200"><div class="card-body p-4"><h3 class="font-bold">🔒 Jamais de HTML du LLM</h3><p class="text-sm">Que des composants du catalogue, validés côté serveur.</p></div></div>
+    <div class="card bg-base-200" data-lavish-revision="r4"><div class="card-body p-4"><h3 class="font-bold">📊 Chiffres hors prompt</h3><p class="text-sm">Une valeur sentinelle dans une ligne ne doit apparaître dans <b>aucune</b> requête aux deux modèles, y compris après un résultat MCP ou A2A.</p></div></div>
+    <div class="card bg-base-200"><div class="card-body p-4"><h3 class="font-bold">🔁 Mode replay</h3><p class="text-sm">Remplace seulement le modèle : transports, calcul et navigateur tournent vraiment. Couvre aussi un outil indisponible et un composant rejeté.</p></div></div>
+    <div class="card bg-base-200"><div class="card-body p-4"><h3 class="font-bold">🔍 Inspecteur</h3><p class="text-sm">Service, opération, durée, issue, <code>runId</code>, tâche A2A, surface. Retrouver l'étape fautive depuis l'écran.</p></div></div>
+    <div class="card bg-base-200"><div class="card-body p-4"><h3 class="font-bold">📌 Versions épinglées</h3><p class="text-sm">A2UI 0.9→0.10, ag_ui_adk change d'API. Lockfiles stricts.</p></div></div>
+    <div class="card bg-base-200"><div class="card-body p-4"><h3 class="font-bold">🧪 Evals</h3><p class="text-sm">Plus tard : prompts → ViewSpec attendu. Utile avant de changer de modèle on-prem.</p></div></div>
+  </div>
+</section>
+
+<!-- 9. PHASES -->
+<section class="space-y-4" id="phases">
+  <h2 class="text-3xl font-bold">9 · Étapes</h2>
+  <ul class="steps steps-vertical lg:steps-horizontal w-full text-sm" data-lavish-revision="r4">
+    <li class="step step-primary">Nx + uv, logs, docs/</li>
+    <li class="step step-primary">Trajet complet minimal sur la fixture 210 EUR + replay</li>
+    <li class="step step-primary">2e tour : patch, views, sélection</li>
+    <li class="step">Inspecteur</li>
+    <li class="step">Jeu généré + MTD / YTD</li>
+    <li class="step">PnL explain (options)</li>
+  </ul>
+  <div class="card bg-base-200 border-l-4 border-primary" data-lavish-revision="r4"><div class="card-body p-5 space-y-2">
+    <h3 class="font-bold">Critère de passage à l'implémentation complète (fin des étapes 2 et 3)</h3>
+    <ol class="text-sm list-decimal ml-5 space-y-1">
+      <li>Depuis Angular, une demande traverse AG-UI, A2A et MCP.</li>
+      <li>Grille, graphique et KPI affichent le même total, calculable à la main (210 EUR).</li>
+      <li>Un 2e tour sur la même surface change le regroupement et ajoute une vue.</li>
+      <li>Une sélection manuelle reste explicable après ce tour.</li>
+      <li>Le scénario passe en replay, puis avec <code>qwen3.8-27b</code> (appel d'outil, résultat, 2e tour valide).</li>
+      <li>L'inspecteur identifie la tâche A2A, le calcul et la mise à jour de surface.</li>
+    </ol>
+    <p class="text-sm opacity-80">À confirmer en chemin : transport A2UI dans AG-UI via <code>ag_ui_adk</code>, composants custom de <code>@a2ui/angular</code> v0.9, carte A2A et version du protocole, latence de deux appels LLM.</p>
+  </div></div>
+</section>
+
+<!-- 10. DECISIONS -->
+<section class="space-y-4" id="decisions">
+  <h2 class="text-3xl font-bold">10 · Décisions</h2>
+  <div class="overflow-x-auto rounded-box border border-base-content/10">
+  <table class="table table-sm">
+    <thead><tr><th>Sujet</th><th>Choix</th></tr></thead>
+    <tbody>
+      <tr><td>Builder GridConfig</td><td>Angular · variante back en ADR-003</td></tr>
+      <tr data-lavish-revision="r4"><td>AG Grid</td><td>Enterprise seul, arbitrage consigné en ADR-005</td></tr>
+      <tr><td>Highcharts</td><td>Licence OK</td></tr>
+      <tr><td>Bonus</td><td>Inspecteur + replay</td></tr>
+      <tr><td>Modèle</td><td><code>qwen3.8-27b</code>, API compatible OpenAI</td></tr>
+      <tr data-lavish-revision="r4"><td>Clics concurrents</td><td>Annulation du run précédent côté front</td></tr>
+      <tr data-lavish-revision="r4"><td>Reportés</td><td>Restauration après rechargement, chemin data sans LLM</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<footer class="text-xs opacity-60 space-y-1 pb-8">
+  <div>Sources :
+    <a class="link" href="https://a2ui.org/specification/v0.9-a2ui/">A2UI v0.9</a> ·
+    <a class="link" href="https://a2ui.org/guides/client-setup/">A2UI client</a> ·
+    <a class="link" href="https://adk.dev/integrations/ag-ui/">ADK + AG-UI</a> ·
+    <a class="link" href="https://adk.dev/a2a/quickstart-exposing/">ADK A2A</a> ·
+    <a class="link" href="https://adk.dev/agents/models/vllm/">ADK + vLLM</a> ·
+    <a class="link" href="https://www.highcharts.com/mcp/">Highcharts MCP</a> ·
+    revue du plan v3 (.lavish/revue-plan-pnl)
+  </div>
+  <div>Design : fallback Lavish (DaisyUI), pas encore de design system dans le repo.</div>
+</footer>
+</main>
+</body>
+</html>

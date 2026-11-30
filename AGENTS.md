@@ -1,23 +1,34 @@
 # Repository Guidelines
 
-## Project Structure
+Reference project for Generative UI: Angular 21 front, Python agents (Google ADK), AG-UI, A2UI v0.9, A2A, MCP.
+Start with `README.md`, then `docs/architecture.md` and `docs/adr/`.
 
-`package.json` is the only project file in the initial scaffold. It declares `index.js` as the package entry point, but that file has yet to be created. The project has no source, test, or asset directories. When adding the first implementation, update the `main` field if the entry point uses a different path. Document where new modules, tests, or assets belong as those directories appear.
+## Layout
 
-## Build, Test, and Development
+- `apps/web` Angular CLI app (own `angular.json`, no `package.json`: JS deps live at the root). Libs are
+  consumed through TS path aliases `@genui/web-genui`, `@genui/web-inspector` (see `apps/web/tsconfig.json`).
+- `apps/{orchestrator,data-agent,mcp-pnl}` and `libs/{py-common,catalog,extras/py-replay}`: uv workspace members
+  (src layout). Each Python app = `agent.py` (logic) + `main.py` (server).
+- `libs/extras/*` are optional extras (replay LLM, protocol inspector): the main path must not import them,
+  except `py_common.llm` which imports `py_replay` lazily in replay mode.
+- Nx only orchestrates commands (`project.json` per project, `nx:run-commands`); there is no Nx plugin.
 
-- Run `npm run` from the project root to list the configured scripts.
-- `npm test` currently prints “Error: no test specified” and exits with status 1. Replace the placeholder with a working test command when adding the first test suite.
-- The project has no dependencies, build script, or local development command. If your change introduces a build or a runnable app, add the corresponding npm script and document how to use it.
+## Commands
 
-## Coding Style and Naming
+- `pnpm install && uv sync --all-packages` then `pnpm dev` (4 services, ports 4200/8100/8101/8102).
+- `pnpm test`, `pnpm lint`, `pnpm e2e` (Playwright uses the installed Google Chrome).
+- npm on this machine is an old global v7: use `pnpm`, never `npm`/`npx`.
+- After changing `ViewSpec` (Python), run `uv run python libs/catalog/export_schema.py` and update the TS mirror
+  `libs/web-genui/src/view-spec.ts`; tests check both against `libs/catalog/view-spec.example.json`.
+- After changing `data/generate_demo.py`, rerun it and the replay cassettes still have to match.
 
-Use two spaces for indentation in `package.json` and keep the existing key layout when editing it. The project has no configured formatter, linter, or source file naming convention.
+## Rules worth knowing
 
-## Testing
-
-There is no test framework or coverage target yet. For bug fixes, reproduce the issue through the affected user flow before editing. Record the reproduction steps and how you verified the fix.
+- PnL rows must never reach an LLM: tools return totals only, A2UI goes through the AG-UI `CUSTOM` event.
+  `tests/test_backend_e2e.py::test_no_row_ever_reaches_an_llm` guards it with a sentinel trader.
+- The data agent computes without an LLM for DataPart queries; only text questions go to `pnl_explainer`.
+- Log events are named `<protocol>.<action>` and carry `trace_id` (= AG-UI runId).
 
 ## Commits and Pull Requests
 
-Use short, imperative commit subjects. In pull requests, describe what changed and how you verified it. Link a related issue when available and include screenshots for visible UI changes.
+Short imperative subjects. Describe what changed and how it was verified; screenshots for UI changes.

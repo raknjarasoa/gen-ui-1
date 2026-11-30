@@ -1,0 +1,10 @@
+{
+  "name": "web-genui",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "tags": ["lang:ts"],
+  "targets": {
+    "test": { "command": "vitest run --root libs/web-genui && tsc --noEmit -p libs/web-genui/tsconfig.spec.json" },
+    "lint": { "command": "prettier --check libs/web-genui/src" }
+  }
+}

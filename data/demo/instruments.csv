@@ -1,0 +1,17 @@
+instrument,kind,underlying,multiplier
+ALTA,equity,ALTA,1
+BORE,equity,BORE,1
+CYMA,equity,CYMA,1
+DELO,equity,DELO,1
+EVRA,equity,EVRA,1
+FINO,equity,FINO,1
+GRAV,equity,GRAV,1
+HELI,equity,HELI,1
+IRIS,equity,IRIS,1
+JUNO,equity,JUNO,1
+KORA,equity,KORA,1
+LUMA,equity,LUMA,1
+CYMA-C85,option,CYMA,100
+ALTA-C130,option,ALTA,100
+DELO-C220,option,DELO,100
+GRAV-C160,option,GRAV,100

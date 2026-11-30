@@ -1,0 +1,11 @@
+{
+  "name": "mcp-pnl",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "tags": ["lang:python"],
+  "targets": {
+    "serve": { "command": "uv run python -m mcp_pnl.server" },
+    "test": { "command": "uv run pytest {projectRoot}" },
+    "lint": { "command": "uv run ruff check {projectRoot} && uv run ruff format --check {projectRoot}" }
+  }
+}

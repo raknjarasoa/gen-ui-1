@@ -1,0 +1,11 @@
+{
+  "name": "backend-e2e",
+  "$schema": "../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "tags": ["lang:python", "type:e2e"],
+  "implicitDependencies": ["mcp-pnl", "data-agent", "orchestrator"],
+  "targets": {
+    "test": { "command": "uv run pytest tests" },
+    "lint": { "command": "uv run ruff check tests && uv run ruff format --check tests" }
+  }
+}

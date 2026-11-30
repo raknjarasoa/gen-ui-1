@@ -1,0 +1,4 @@
+instrument,kind,underlying,multiplier
+ACME,equity,ACME,1
+BETA,equity,BETA,1
+GAMMA,equity,GAMMA,1

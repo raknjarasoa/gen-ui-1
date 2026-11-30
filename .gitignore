@@ -1,0 +1,17 @@
+# JS
+node_modules/
+dist/
+.angular/
+.nx/
+test-results/
+playwright-report/
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+# Local
+.env
+.lavish/
+.DS_Store
+.impeccable/hook.cache.json
