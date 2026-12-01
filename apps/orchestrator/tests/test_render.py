@@ -37,3 +37,9 @@ def test_component_ids_are_stable_and_bound_to_the_data_model():
 def test_title_uses_a_french_date():
     msgs = render.main_surface(ViewSpec(measures=["pnl_daily"]), DATA, created=True, views_changed=False)
     assert msgs[0]["updateDataModel"]["value"]["title"].endswith("27/11/2026")
+
+
+def test_partial_explain_says_so_in_its_title():
+    explain = {"book": "EQ-PAR-03", "as_of": "2026-11-27", "factors": [], "total": 10, "missing_lines": 1}
+    title = render.explain_surface(explain, created=True)[0]["updateDataModel"]["value"]["title"]
+    assert title.endswith("partiel : 1 ligne(s) sans cours exclue(s)")

@@ -3,7 +3,9 @@
 Daily PnL of a (book, trader, instrument) line on séance J, with P = previous séance:
     position(P) x multiplier x (close J - close P)       # what we held overnight
   + sum of trades on J: qty x multiplier x (close J - trade price)
-A missing close makes the line NULL and it is reported in `missing`, never silently interpolated.
+A missing close makes the line NULL and it is reported in `missing` (with its date), never silently interpolated.
+Rounding grain: the returned row. Totals are the sum of the rounded rows, so KPI, grid and chart always agree.
+Each query runs on its own cursor: the MCP server calls these tools from worker threads.
 """
 
 from datetime import date
@@ -73,9 +75,9 @@ class PnlStore:
 
     # ---- metadata -------------------------------------------------------------------------
     def semantic_layer(self) -> dict:
-        first, last = self.db.execute("SELECT MIN(date), MAX(date) FROM seances").fetchone()
+        first, last = self._sql("SELECT MIN(date), MAX(date) FROM seances").fetchone()
         values = {
-            dim: [r[0] for r in self.db.execute(f"SELECT DISTINCT {dim} FROM pnl_lines ORDER BY 1").fetchall()]
+            dim: [r[0] for r in self._sql(f"SELECT DISTINCT {dim} FROM pnl_lines ORDER BY 1").fetchall()]
             for dim in ("business_line", "desk", "book")
         }
         return {
@@ -89,7 +91,7 @@ class PnlStore:
 
     def _as_of(self, as_of: str | None) -> date:
         """Latest séance on or before `as_of` (default: last séance of the dataset)."""
-        row = self.db.execute(
+        row = self._sql(
             "SELECT MAX(date) FROM seances WHERE ? IS NULL OR date <= CAST(? AS DATE)", [as_of, as_of]
         ).fetchone()
         if row[0] is None:
@@ -135,10 +137,15 @@ class PnlStore:
             + (f" GROUP BY {dims} ORDER BY {dims}" if dims else ""),
             fparams,
         )
-        totals = self._dicts(f"SELECT {select} {base}", fparams)[0]
+        totals = {}
+        for m in measures:
+            values = [r[m] for r in rows if r[m] is not None]
+            totals[m] = round(sum(values), 2) if values else None
+        # Every missing close inside the widest requested window: an earlier gap makes the MTD/YTD partial too.
+        start = min({"pnl_daily": day, "pnl_mtd": month, "pnl_ytd": year}[m] for m in measures)
         missing = self._dicts(
-            f"SELECT book, trader, instrument FROM pnl_lines WHERE date = DATE '{day}' AND pnl IS NULL{where}"
-            " ORDER BY ALL",
+            "SELECT CAST(date AS VARCHAR) AS date, book, trader, instrument FROM pnl_lines"
+            f" WHERE date BETWEEN DATE '{start}' AND DATE '{day}' AND pnl IS NULL{where} ORDER BY ALL",
             fparams,
         )
         return {
@@ -154,9 +161,17 @@ class PnlStore:
             },
         }
 
-    def pnl_explain(self, book: str, as_of: str | None = None) -> dict:
-        """Split one book's daily PnL into Greek factors taken at the previous close, plus new trades."""
+    def pnl_explain(self, book: str | None = None, as_of: str | None = None, lines: list[dict] | None = None) -> dict:
+        """Split the daily PnL of one book, or of exact (book, trader) lines, into Greek factors taken at the
+        previous close, plus new trades."""
         day = self._as_of(as_of)
+        if lines:
+            scope, param = "list_contains(?, [book, trader])", [[line["book"], line["trader"]] for line in lines]
+            label = lines[0]["book"] + (f" / {lines[0]['trader']}" if len(lines) == 1 else f" + {len(lines) - 1}")
+        elif book:
+            scope, param, label = "book = ?", book, book
+        else:
+            raise ValueError("pnl_explain : préciser un book ou des lignes (book, trader)")
         q = """
         SELECT
           ROUND(SUM(pnl), 2) AS total,
@@ -166,23 +181,24 @@ class PnlStore:
           ROUND(SUM(prev_qty * multiplier * theta * (date - prev_date)), 2) AS theta,
           ROUND(SUM(trade_pnl), 2) AS new_trades,
           COUNT(*) FILTER (WHERE pnl IS NULL) AS missing
-        FROM pnl_lines WHERE date = ? AND book = ?
+        FROM pnl_lines WHERE date = ? AND {scope}
         """
-        r = self._dicts(q, [day, book])[0]
+        r = self._dicts(q.format(scope=scope), [day, param])[0]
         if r["total"] is None and not r["missing"]:
-            raise ValueError(f"Book inconnu ou sans position : {book}")
+            raise ValueError(f"Book ou lignes inconnus, ou sans position : {label}")
         labels = {"delta": "Delta", "gamma": "Gamma", "vega": "Vega", "theta": "Theta"}
         factors = [{"factor": k, "label": v, "pnl": r[k] or 0.0} for k, v in labels.items()]
         factors.append({"factor": "new_trades", "label": "Nouveaux trades", "pnl": r["new_trades"] or 0.0})
         explained = sum(f["pnl"] for f in factors)
         factors.append({"factor": "unexplained", "label": "Inexpliqué", "pnl": round((r["total"] or 0) - explained, 2)})
         top = self._dicts(
-            "SELECT instrument, ROUND(SUM(pnl), 2) AS pnl FROM pnl_lines WHERE date = ? AND book = ?"
+            f"SELECT instrument, ROUND(SUM(pnl), 2) AS pnl FROM pnl_lines WHERE date = ? AND {scope}"
             " GROUP BY instrument ORDER BY ABS(SUM(pnl)) DESC NULLS LAST LIMIT 3",
-            [day, book],
+            [day, param],
         )
         return {
-            "book": book,
+            "book": label,
+            "lines": len(lines) if lines else None,
             "as_of": day.isoformat(),
             "total": r["total"],
             "factors": factors,
@@ -191,7 +207,11 @@ class PnlStore:
             "currency": "EUR",
         }
 
+    def _sql(self, sql: str, params: list | None = None) -> duckdb.DuckDBPyConnection:
+        """One cursor per query: a shared connection would let concurrent tool calls read each other's results."""
+        return self.db.cursor().execute(sql, params)
+
     def _dicts(self, sql: str, params: list) -> list[dict]:
-        cur = self.db.execute(sql, params)
+        cur = self._sql(sql, params)
         cols = [c[0] for c in cur.description]
         return [dict(zip(cols, row, strict=True)) for row in cur.fetchall()]

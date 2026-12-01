@@ -84,11 +84,14 @@ def apply_patch(view: ViewSpec, ops: list[dict]) -> ViewSpec:
         patched = jsonpatch.apply_patch(view.model_dump(mode="json", exclude_none=True), ops)
     except (jsonpatch.JsonPatchException, jsonpatch.JsonPointerException, TypeError) as exc:
         raise ValueError(f"patch invalide : {exc}") from exc
-    chart = patched.get("chart")
-    if chart and not any(str(op.get("path", "")).startswith("/chart") for op in ops):
+    chart = patched.get("chart") if isinstance(patched, dict) else None
+    if isinstance(chart, dict) and not any(str(op.get("path", "")).startswith("/chart") for op in ops):
         # The chart follows the new grouping/measures unless the patch changed it explicitly.
-        if chart["x"] not in patched.get("groupBy", []):
-            chart["x"] = patched["groupBy"][0]
-        if chart["y"] not in patched.get("measures", []):
-            chart["y"] = patched["measures"][0]
+        # A removed groupBy falls back to its default; an empty list is left to the validation below.
+        groups = patched.get("groupBy", ViewSpec.model_fields["groupBy"].default)
+        measures = patched.get("measures") or []
+        if groups and chart.get("x") not in groups:
+            chart["x"] = groups[0]
+        if measures and chart.get("y") not in measures:
+            chart["y"] = measures[0]
     return ViewSpec.model_validate(patched)

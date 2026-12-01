@@ -3,6 +3,7 @@
 shortcut: in-memory, lost on restart and single-process only; move to Redis/DB to restore a view after reload.
 """
 
+import asyncio
 from collections import defaultdict
 from contextvars import ContextVar
 from dataclasses import dataclass, field
@@ -23,8 +24,12 @@ DRILL = {"business_line": "desk", "desk": "book", "book": "trader", "trader": "i
 @dataclass
 class Thread:
     view: ViewSpec | None = None
+    as_of: str | None = None  # séance actually displayed (the view may say "latest")
+    selection: list[dict] = field(default_factory=list)  # grid rows {book, trader}: code only, never the LLM
     created: set[str] = field(default_factory=set)
     outbox: list[dict] = field(default_factory=list)  # A2UI messages waiting for the AG-UI stream
+    # One run at a time per conversation: a newer run waits, so it is always the last to commit its view.
+    lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
 
 THREADS: dict[str, Thread] = defaultdict(Thread)
@@ -50,6 +55,7 @@ async def show(thread_id: str, view: ViewSpec) -> dict:
     thread.outbox += messages
     thread.created.add(render.MAIN)
     thread.view = view
+    thread.as_of = data["as_of"]
     log.info("a2ui.queue", surface=render.MAIN, messages=[next(k for k in m if k != "version") for m in messages])
     # Only aggregates go back to the LLM: rows stay in the UI data model (see the sentinel test).
     return {

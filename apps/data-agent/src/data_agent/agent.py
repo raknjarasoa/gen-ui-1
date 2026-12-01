@@ -3,6 +3,7 @@
 Two paths, chosen by the shape of the incoming A2A message:
   * a DataPart query {"measures", "dimensions", "filters", "as_of"}  -> deterministic: one MCP call, no LLM.
     The rows go back as an A2A DataPart and never enter any LLM context.
+  * a DataPart {"explain": {"lines": [{book, trader}], "as_of"}}     -> deterministic explain of exact lines.
   * a text question ("pourquoi EQD-PAR-03 perd 2 M ?")             -> the `explainer` LLM agent, which may
     only use the small aggregated tools (semantic_layer, pnl_explain), never the row-level compute_pnl.
 """
@@ -52,15 +53,23 @@ def data_part(value: dict) -> types.Part:
     )
 
 
-async def compute_pnl(query: dict) -> dict:
-    args = {k: query.get(k) for k in ("measures", "dimensions", "filters", "as_of")}
+async def call_mcp(tool: str, args: dict) -> dict:
     # The trace id travels as an HTTP header so the MCP server logs it too.
-    http = create_mcp_http_client(headers={"x-trace-id": current_trace.get()})
-    async with Client(streamable_http_client(settings.mcp_url, http_client=http)) as mcp:
-        result = await mcp.call_tool("compute_pnl", args)
+    # The transport does not close a client it did not create: the outer `async with` does.
+    async with (
+        create_mcp_http_client(headers={"x-trace-id": current_trace.get()}) as http,
+        Client(streamable_http_client(settings.mcp_url, http_client=http)) as mcp,
+    ):
+        result = await mcp.call_tool(tool, args)
     if result.is_error:
-        raise ValueError(result.content[0].text if result.content else "compute_pnl a échoué")
+        raise ValueError(result.content[0].text if result.content else f"{tool} a échoué")
     return result.structured_content or json.loads(result.content[0].text)
+
+
+async def compute_pnl(query: dict) -> dict:
+    if "explain" in query:
+        return await call_mcp("pnl_explain", {k: query["explain"].get(k) for k in ("lines", "as_of")})
+    return await call_mcp("compute_pnl", {k: query.get(k) for k in ("measures", "dimensions", "filters", "as_of")})
 
 
 explainer = LlmAgent(
@@ -91,7 +100,7 @@ class PnlDataAgent(BaseAgent):
         if query is not None:
             log.info("a2a.task", path="compute (sans LLM)", query=query)
             result = await compute_pnl(query)
-            log.info("a2a.artifact", rows=len(result["rows"]), totals=result["totals"])
+            log.info("a2a.artifact", rows=len(result.get("rows", [])), totals=result.get("totals", result.get("total")))
             yield Event(
                 author=self.name,
                 invocation_id=ctx.invocation_id,

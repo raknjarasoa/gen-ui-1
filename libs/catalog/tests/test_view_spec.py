@@ -49,3 +49,14 @@ def test_patch_that_duplicates_a_measure_is_rejected():
 def test_unknown_field_is_rejected():
     with pytest.raises(ValueError):
         apply_patch(ViewSpec(measures=["pnl_daily"]), [{"op": "add", "path": "/colour", "value": "red"}])
+
+
+def test_removing_the_last_measure_is_a_validation_error_not_a_crash():
+    with pytest.raises(ValueError):
+        apply_patch(ViewSpec(measures=["pnl_daily"]), [{"op": "remove", "path": "/measures/0"}])
+
+
+def test_removing_group_by_falls_back_to_its_default():
+    v = ViewSpec(measures=["pnl_daily"], groupBy=["trader"])
+    p = apply_patch(v, [{"op": "remove", "path": "/groupBy"}])
+    assert p.groupBy == ["desk"] and p.chart and p.chart.x == "desk"

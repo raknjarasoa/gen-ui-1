@@ -58,10 +58,15 @@ def compute_pnl(
 
 
 @mcp.tool()
-def pnl_explain(book: str, as_of: str | None = None, ctx: Context = None) -> dict:
-    """Explique le PnL jour d'un book : delta, gamma, vega, theta (sensibilités de la veille),
-    nouveaux trades et part inexpliquée. as_of par défaut : dernière séance."""
-    return _logged(ctx, "pnl_explain", store.pnl_explain, book=book, as_of=as_of)
+def pnl_explain(
+    book: str | None = None,
+    as_of: str | None = None,
+    lines: list[dict[str, str]] | None = None,
+    ctx: Context = None,
+) -> dict:
+    """Explique le PnL jour d'un book, ou des lignes exactes lines=[{book, trader}] : delta, gamma, vega, theta
+    (sensibilités de la veille), nouveaux trades et part inexpliquée. as_of par défaut : dernière séance."""
+    return _logged(ctx, "pnl_explain", store.pnl_explain, book=book, as_of=as_of, lines=lines)
 
 
 def main() -> None:

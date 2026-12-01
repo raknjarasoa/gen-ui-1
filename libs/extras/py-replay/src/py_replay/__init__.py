@@ -6,8 +6,10 @@ Cassette format (JSON list of turns, first match wins):
     {"when": "regex on the user text (named groups usable as {name})",
      "steps": [{"call": {"name": "show_pnl", "args": {...}}}, {"text": "Total : {totals.pnl_daily:,.0f} EUR"}]}
 
-Step i is played after i tool results have come back for the current user message.
+Step i is played after i tool-result messages have come back for the current user message.
+A step is one model response: {"call": ...}, {"calls": [...]} (parallel calls) and/or {"text": ...}.
 In a text step, {a.b} reads the last tool result (dotted path) and {name} a regex group.
+If the last tool result is an error ({"erreur": ...}), replay says so instead of playing the success text.
 """
 
 import json
@@ -94,12 +96,18 @@ class ReplayLlm(BaseLlm):
             steps = turn["steps"]
             step = steps[min(results, len(steps) - 1)]
             groups = {k: v for k, v in match.groupdict().items() if v is not None}
-            if "call" in step:
-                call = step["call"]
-                part = types.Part(function_call=types.FunctionCall(name=call["name"], args=_fill(call["args"], groups)))
-            else:
-                part = types.Part(text=_render(step["text"], groups, _last_tool_result(llm_request)))
-            yield LlmResponse(content=types.Content(role="model", parts=[part]))
+            last = _last_tool_result(llm_request) if results else {}
+            error = last.get("erreur") or last.get("error")
+            if error:
+                step = {"text": f"Je n'ai pas pu le faire : {error}."}
+            calls = step.get("calls") or ([step["call"]] if "call" in step else [])
+            parts = [
+                types.Part(function_call=types.FunctionCall(name=c["name"], args=_fill(c["args"], groups)))
+                for c in calls
+            ]
+            if "text" in step:
+                parts.append(types.Part(text=_render(step["text"], groups, last)))
+            yield LlmResponse(content=types.Content(role="model", parts=parts))
             return
         yield LlmResponse(
             content=types.Content(
@@ -133,19 +141,22 @@ class RecordingLlm(BaseLlm):
         self, llm_request: LlmRequest, stream: bool = False
     ) -> AsyncGenerator[LlmResponse]:
         text, results = _last_user_text(llm_request)
-        steps = []
+        calls, texts = [], []
         async for response in self.inner.generate_content_async(llm_request, stream):
             for p in (response.content.parts if response.content else None) or []:
                 if p.function_call:
-                    steps.append({"call": {"name": p.function_call.name, "args": p.function_call.args or {}}})
-                elif p.text and not response.partial:
-                    steps.append({"text": p.text})
+                    calls.append({"name": p.function_call.name, "args": p.function_call.args or {}})
+                elif p.text and not response.partial and not p.thought:
+                    texts.append(p.text)
             yield response
+        step: dict = {"call": calls[0]} if len(calls) == 1 else ({"calls": calls} if calls else {})
+        if texts:
+            step["text"] = "".join(texts)
         turns = json.loads(self.cassette.read_text(encoding="utf-8")) if self.cassette.exists() else []
-        when = "^" + re.escape(text[:80])
+        when = "^" + re.escape(text) + "$"  # the whole prompt: a shared prefix must not replay another answer
         turn = next((t for t in turns if t["when"] == when), None)
         if turn is None:
             turn = {"when": when, "steps": []}
             turns.insert(0, turn)
-        turn["steps"] = turn["steps"][:results] + steps
+        turn["steps"] = [*turn["steps"][:results], step]
         self.cassette.write_text(json.dumps(turns, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

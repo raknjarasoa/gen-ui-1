@@ -33,3 +33,12 @@ test('question → cockpit → second tour → drill → sélection expliquée',
   await expect(page.getByTestId('waterfall')).toBeVisible();
   await expect(page.locator('.msg.assistant').last()).toContainText('210 EUR');
 });
+
+test('export sans grille : refusé et dit, aucun téléchargement', async ({ page }) => {
+  await page.goto('/');
+  let downloads = 0;
+  page.on('download', () => downloads++);
+  await ask(page, 'Exporte en CSV');
+  await expect(page.locator('.msg.assistant').last()).toContainText('aucune grille affichée');
+  expect(downloads).toBe(0);
+});

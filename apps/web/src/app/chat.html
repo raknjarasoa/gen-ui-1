@@ -43,7 +43,7 @@
   <textarea
     id="prompt"
     rows="2"
-    placeholder="Ex. PnL MTD du desk Equity Derivatives par book"
+    placeholder="Ex. PnL du book EQD-PAR-03 par trader"
     [value]="draft()"
     (input)="draft.set($any($event.target).value)"
     (keydown)="onKey($event)"

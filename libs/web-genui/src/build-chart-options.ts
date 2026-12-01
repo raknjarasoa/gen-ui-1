@@ -15,11 +15,13 @@ export function aggregate(rows: PnlRow[], view: ViewSpec): { name: string; y: nu
 }
 
 export function buildChartOptions(view: ViewSpec, rows: PnlRow[], meta: PnlMeta): Options {
-  const chart = view.chart ?? { type: 'column' as const, x: view.groupBy[0], y: view.measures[0] };
+  const spec = view.chart ?? { type: 'column' as const, x: view.groupBy[0], y: view.measures[0] };
   const points: PointOptionsObject[] = aggregate(rows, view).map((p) => ({
     ...p,
     className: p.y < 0 ? 'pnl-negative' : 'pnl-positive',
   }));
+  // A pie cannot show a loss (Highcharts drops negative slices): signed PnL falls back to columns.
+  const chart = spec.type === 'pie' && points.some((p) => (p.y ?? 0) < 0) ? { ...spec, type: 'column' as const } : spec;
   const label = (key: string) => meta.labels[key] ?? key;
   return {
     chart: { type: chart.type, height: 280, styledMode: true },

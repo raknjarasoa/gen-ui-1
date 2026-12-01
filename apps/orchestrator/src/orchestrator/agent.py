@@ -10,7 +10,7 @@ from py_common import get_logger
 from py_common.llm import make_model
 from pydantic import BaseModel
 
-from orchestrator import surfaces
+from orchestrator import render, surfaces
 from orchestrator.a2a_client import ask_data_agent
 
 log = get_logger()
@@ -55,8 +55,32 @@ async def explain_pnl(question: str, tool_context: ToolContext) -> dict:
     return {"explication": reply["text"], "facteurs": (explain or {}).get("factors")}
 
 
-def export_csv() -> dict:
+async def explain_selection(tool_context: ToolContext) -> dict:
+    """Explique le PnL des lignes sélectionnées dans la grille, à la séance affichée (waterfall des facteurs).
+    Le serveur connaît la sélection : aucun argument."""
+    thread = surfaces.THREADS[tool_context.session.id]
+    if not thread.selection:
+        return {"erreur": "aucune ligne sélectionnée dans la grille"}
+    reply = await ask_data_agent(
+        {"explain": {"lines": thread.selection, "as_of": thread.as_of}}, surfaces.current_trace.get()
+    )
+    explain = reply["data"][0]
+    surfaces.show_explain(tool_context.session.id, explain)
+    # Totals and factors only: the selected book/trader names stay out of the LLM context.
+    return {
+        "lignes": len(thread.selection),
+        "date": render.fr_date(explain["as_of"]),
+        "total": explain["total"],
+        "facteurs": {f["factor"]: f["pnl"] for f in explain["factors"]},
+        "lignes_sans_cours": explain["missing_lines"],
+    }
+
+
+def export_csv(tool_context: ToolContext) -> dict:
     """Exporte la grille affichée en CSV (exécuté par le navigateur, avec les filtres et colonnes visibles)."""
+    view = surfaces.THREADS[tool_context.session.id].view
+    if view is None or "grid" not in view.views:
+        return {"erreur": "aucune grille affichée : rien à exporter"}
     return {"status": "export lancé dans le navigateur"}
 
 
@@ -68,8 +92,9 @@ ui_agent = LlmAgent(
 - Question qui demande des chiffres : appelle show_pnl avec un ViewSpec.
 - Modification de la vue affichée (regrouper, filtrer, ajouter une mesure ou une vue) : appelle patch_view.
 - Question « pourquoi » / explication d'une perte : appelle explain_pnl.
+- Explication des lignes sélectionnées dans la grille : appelle explain_selection.
 - Demande d'export : appelle export_csv.
 Si un outil renvoie une erreur, corrige l'appel une seule fois, sinon explique le problème.
 Ensuite réponds en une ou deux phrases en français, en reprenant uniquement les montants renvoyés par les outils.""",
-    tools=[show_pnl, patch_view, explain_pnl, export_csv],
+    tools=[show_pnl, patch_view, explain_pnl, explain_selection, export_csv],
 )

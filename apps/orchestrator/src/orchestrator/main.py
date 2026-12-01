@@ -44,13 +44,28 @@ runner = Runner(app_name="pnl", agent=ui_agent, session_service=InMemorySessionS
 encoder = EventEncoder()
 
 
-def user_text(run: RunAgentInput) -> str:
-    """Last user message, plus the context the browser attached (selected rows...)."""
+def user_text(run: RunAgentInput, selected: int = 0) -> str:
+    """Last user message, plus the AG-UI context meant for the LLM. The selection itself stays in thread state:
+    the model only learns how many rows are selected."""
     message = next((m for m in reversed(run.messages) if m.role == "user"), None)
     content = getattr(message, "content", "") or ""
     text = content if isinstance(content, str) else " ".join(getattr(p, "text", "") for p in content)
     extra = [f"{c.description} : {c.value}" for c in run.context or []]
+    if selected:
+        extra.append(f"{selected} ligne(s) sélectionnée(s) dans la grille (explain_selection)")
     return text + (f"\n\nContexte : {' | '.join(extra)}" if extra else "")
+
+
+def read_selection(run: RunAgentInput) -> list[dict]:
+    """AG-UI state from the browser: the selected grid rows, reduced to their keys."""
+    rows = run.state.get("selection") if isinstance(run.state, dict) else None
+    if not isinstance(rows, list):
+        return []
+    return [
+        {"book": str(r["book"]), "trader": str(r["trader"])}
+        for r in rows
+        if isinstance(r, dict) and r.get("book") and r.get("trader")
+    ]
 
 
 def a2ui_events(thread_id: str) -> list[CustomEvent]:
@@ -77,7 +92,9 @@ async def handle_action(run: RunAgentInput, action: dict) -> AsyncIterator:
 
 
 async def handle_message(run: RunAgentInput) -> AsyncIterator:
-    message = types.Content(role="user", parts=[types.Part(text=user_text(run))])
+    thread = surfaces.THREADS[run.thread_id]
+    thread.selection = read_selection(run)
+    message = types.Content(role="user", parts=[types.Part(text=user_text(run, len(thread.selection)))])
     async for event in runner.run_async(user_id="demo", session_id=run.thread_id, new_message=message):
         for call in event.get_function_calls():
             log.info("agui.tool_call", tool=call.name)
@@ -110,9 +127,10 @@ async def agui(run: RunAgentInput) -> StreamingResponse:
         log.info("agui.run.start", thread=run.thread_id, kind="action" if action else "message")
         yield encoder.encode(RunStartedEvent(thread_id=run.thread_id, run_id=run.run_id))
         try:
-            events = handle_action(run, action) if action else handle_message(run)
-            async for event in events:
-                yield encoder.encode(event)
+            async with surfaces.THREADS[run.thread_id].lock:
+                events = handle_action(run, action) if action else handle_message(run)
+                async for event in events:
+                    yield encoder.encode(event)
             yield encoder.encode(RunFinishedEvent(thread_id=run.thread_id, run_id=run.run_id))
             log.info("agui.run.end", ms=round((time.perf_counter() - start) * 1000))
         except Exception as exc:  # the browser shows the error; the log keeps the stack trace

@@ -161,6 +161,7 @@ export class PnlGridComponent extends CatalogComponent<typeof PnlGridApi> {
 
   constructor() {
     super();
+    inject(DestroyRef).onDestroy(() => this.gridApi && this.state.detach(this.gridApi));
     effect(() => {
       const view = read<ViewSpec | undefined>(this.props().view, undefined);
       const rows = read<PnlRow[]>(this.props().rows, []);

@@ -2,7 +2,7 @@
 
 Covers the plan's pass criteria on the hand-checkable fixture:
   AG-UI -> A2A -> MCP, KPI/grid/chart share the same 210 EUR, a second turn patches the same surface,
-  a selection stays explainable, the trace id reaches every service, and no LLM ever sees a row.
+  an explanation covers exactly the selected rows, the trace id reaches every service, and no LLM ever sees a row.
 """
 
 import json
@@ -62,7 +62,7 @@ def agui(text: str, thread: str, **extra) -> tuple[str, list[dict]]:
     body = {
         "threadId": thread,
         "runId": run_id,
-        "state": {},
+        "state": extra.get("state", {}),
         "tools": [],
         "context": extra.get("context", []),
         "forwardedProps": extra.get("forwarded", {}),
@@ -126,22 +126,60 @@ def test_drill_action_needs_no_llm(services):
     assert (services / "llm-requests.jsonl").read_text().count("\n") == before
 
 
+def explained(events: list[dict]) -> dict:
+    return next(
+        m["updateDataModel"]["value"]
+        for m in a2ui(events)
+        if m.get("updateDataModel", {}).get("surfaceId") == "explain"
+    )
+
+
+def text_of(events: list[dict]) -> str:
+    return "".join(e["delta"] for e in events if e["type"] == "TEXT_MESSAGE_CONTENT")
+
+
+def selection(*keys: tuple[str, str]) -> dict:
+    """AG-UI state as the browser sends it: the selected grid rows (code reads it, the LLM does not)."""
+    return {"selection": [{"book": b, "trader": t, "pnl_daily": 1} for b, t in keys]}
+
+
 def test_selection_is_explainable_and_traced(services):
     agui("PnL d'hier par desk", "t-explain")
-    selection = [{"description": "Lignes sélectionnées", "value": json.dumps([{"book": "EQ-PAR-01"}])}]
-    run_id, events = agui("Explique ma sélection", "t-explain", context=selection)
-    explain = next(m for m in a2ui(events) if m.get("updateDataModel", {}).get("surfaceId") == "explain")
-    factors = {f["factor"]: f["pnl"] for f in explain["updateDataModel"]["value"]["factors"]}
+    state = selection(("EQ-PAR-01", "Alice"), ("EQ-PAR-01", "Bob"))
+    run_id, events = agui("Explique ma sélection", "t-explain", state=state)
+    factors = {f["factor"]: f["pnl"] for f in explained(events)["factors"]}
     assert factors["delta"] == 200 and factors["new_trades"] == 10 and factors["unexplained"] == 0
-    text = "".join(e["delta"] for e in events if e["type"] == "TEXT_MESSAGE_CONTENT")
-    assert "210" in text
+    assert "210" in text_of(events)
     for log in ("orch.log", "data.log", "mcp.log"):  # one trace id across AG-UI, A2A and MCP
         assert f"trace_id={run_id}" in (services / log).read_text(), log
 
 
+def test_explain_covers_exactly_the_selected_lines(services):
+    agui("PnL d'hier par desk", "t-exact")
+    _, events = agui("Explique ma sélection", "t-exact", state=selection(("EQ-PAR-01", "Alice")))
+    assert explained(events)["total"] == 130 and "130 EUR" in text_of(events)
+    _, events = agui("Explique ma sélection", "t-exact", state=selection(("EQ-PAR-01", "Bob"), ("EQ-PAR-02", "Dave")))
+    assert explained(events)["total"] == 35  # 80 - 45, across two books
+
+
+def test_failed_tools_are_reported_not_confirmed(services):
+    _, events = agui("tableau seul", "t-fresh")  # no view yet: patch_view refuses
+    assert "aucune vue affichée" in text_of(events) and not a2ui(events)
+    _, events = agui("Exporte en CSV", "t-fresh")
+    assert "aucune grille affichée" in text_of(events)
+
+
 def test_no_row_ever_reaches_an_llm(services):
-    agui("PnL d'hier par desk", "t-sentinel")
-    agui("groupe par trader et ajoute le MTD", "t-sentinel")  # the sentinel trader is now a grid row
-    requests = (services / "llm-requests.jsonl").read_text()
-    assert requests.count("\n") > 5
-    assert "SENTINEL" not in requests
+    log = services / "llm-requests.jsonl"
+    offset = log.stat().st_size if log.exists() else 0
+    _, events = agui("PnL d'hier par desk", "t-sentinel")
+    _, events = agui("groupe par trader et ajoute le MTD", "t-sentinel")
+    rows = a2ui(events)[-1]["updateDataModel"]["value"]["rows"]
+    assert any("SENTINEL" in r["trader"] for r in rows)  # the sentinel trader is a grid row...
+    _, events = agui("Explique ma sélection", "t-sentinel", state=selection(("EQ-PAR-03", "Zoe-SENTINEL-7f3a")))
+    assert "SENTINEL" in explained(events)["title"]  # ...and the selected, explained one
+    with open(log, encoding="utf-8") as f:
+        f.seek(offset)
+        requests = f.read()
+    assert requests.count("\n") >= 6  # 2 model calls per question: tool call, then answer
+    assert "SENTINEL" not in requests  # ...but no LLM request ever contained it

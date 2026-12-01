@@ -13,7 +13,7 @@ flowchart LR
   end
   subgraph Orchestrator["apps/orchestrator :8100"]
     EP["main.py<br/>endpoint AG-UI"] --> UA["agent.py<br/>ADK LlmAgent ui_agent"]
-    UA --> T["tools : show_pnl · patch_view<br/>explain_pnl · export_csv"]
+    UA --> T["tools : show_pnl · patch_view<br/>explain_pnl · explain_selection · export_csv"]
     T --> S["surfaces.py<br/>ViewSpec par conversation"]
     S --> RD["render.py<br/>ViewSpec + données → A2UI"]
   end
@@ -40,7 +40,10 @@ Règles qui rendent le tout lisible :
 - **Le LLM écrit une intention (ViewSpec), du code écrit la config.** Les fonctions AG Grid (formatters) restent
   dans le navigateur.
 - **Les lignes ne passent jamais par un LLM.** Elles voyagent MCP → A2A (DataPart) → A2UI (data model).
-  Le LLM ne voit que des totaux. Prouvé par le test sentinelle.
+  Le LLM ne voit que des totaux, et la sélection de la grille reste dans le state AG-UI. Prouvé par le test
+  sentinelle. Il voit en revanche l'intention : le ViewSpec, y compris les filtres que l'utilisateur a choisis.
+- **Un run à la fois par conversation.** Un verrou par thread côté orchestrateur, et seul le dernier run met à
+  jour l'écran côté navigateur : le dernier clic gagne.
 
 ## 2. Une requête de bout en bout
 
@@ -115,6 +118,8 @@ Exemple partagé et testé des deux côtés : `libs/catalog/view-spec.example.js
 Le LLM modifie la vue avec `patch_view([...])` (JSON Patch RFC 6902). Le serveur applique le patch au ViewSpec de
 **cette** conversation, valide le ViewSpec complet (mesures uniques, champs connus), recalcule une fois, puis publie.
 Côté navigateur, une nouvelle action annule le run en cours (`abortRun`) : le dernier clic gagne.
+Les totaux sont la somme des lignes arrondies au centime : KPI, grille et graphique tombent toujours juste.
+Une ligne sans cours sur la période (jour, MTD ou YTD) est listée avec sa date et rend le total partiel.
 
 ## 5. Où vit quoi
 

@@ -1,9 +1,9 @@
 [
   {
-    "when": "explique.*s[ée]lection.*?(?P<book>[A-Z0-9]{2,3}-[A-Z]{3}-\\d{2})",
+    "when": "explique.*s[ée]lection",
     "steps": [
-      {"call": {"name": "explain_pnl", "args": {"question": "Explique le PnL du book {book}"}}},
-      {"text": "{explication}"}
+      {"call": {"name": "explain_selection", "args": {}}},
+      {"text": "Votre sélection ({lignes} ligne(s)) fait {total:,.0f} EUR le {date} : delta {facteurs.delta:,.0f}, gamma {facteurs.gamma:,.0f}, vega {facteurs.vega:,.0f}, theta {facteurs.theta:,.0f}, nouveaux trades {facteurs.new_trades:,.0f}, inexpliqué {facteurs.unexplained:,.0f} EUR. Lignes sans cours exclues : {lignes_sans_cours}."}
     ]
   },
   {
@@ -45,21 +45,21 @@
     ]
   },
   {
-    "when": "book (?P<book>[A-Z0-9]{2,3}-[A-Z]{3}-\\d{2}).*trader",
+    "when": "^pnl (d.hier |du jour )?du book (?P<book>[A-Z0-9]{2,3}-[A-Z]{3}-\\d{2}) par trader\\s*\\??(\\n|$)",
     "steps": [
       {"call": {"name": "show_pnl", "args": {"spec": {"measures": ["pnl_daily"], "groupBy": ["trader"], "filters": {"book": ["{book}"]}}}}},
       {"text": "PnL du {date} pour le book {book} : {totaux.pnl_daily:,.0f} EUR."}
     ]
   },
   {
-    "when": "ytd",
+    "when": "^pnl ytd( par desk)?\\s*\\??(\\n|$)",
     "steps": [
       {"call": {"name": "show_pnl", "args": {"spec": {"measures": ["pnl_ytd"], "groupBy": ["desk"]}}}},
       {"text": "PnL YTD au {date} : {totaux.pnl_ytd:,.0f} EUR."}
     ]
   },
   {
-    "when": "pnl",
+    "when": "^pnl (d.hier |du jour |de la s[ée]ance )?par desk\\s*\\??(\\n|$)",
     "steps": [
       {"call": {"name": "show_pnl", "args": {"spec": {"measures": ["pnl_daily"], "groupBy": ["desk"]}}}},
       {"text": "PnL de la séance du {date} : {totaux.pnl_daily:,.0f} EUR, réparti par desk ci-contre."}

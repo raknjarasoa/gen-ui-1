@@ -84,13 +84,15 @@ def explain_surface(explain: dict, *, created: bool) -> list[dict]:
                 ],
             ),
         ]
+    missing = explain.get("missing_lines") or 0
+    partial = f" · partiel : {missing} ligne(s) sans cours exclue(s)" if missing else ""
     messages.append(
         _msg(
             "updateDataModel",
             surfaceId=EXPLAIN,
             path="/",
             value={
-                "title": f"PnL explain · {explain['book']} · {fr_date(explain['as_of'])}",
+                "title": f"PnL explain · {explain['book']} · {fr_date(explain['as_of'])}{partial}",
                 "factors": explain["factors"],
                 "total": explain["total"],
             },

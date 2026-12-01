@@ -1,7 +1,6 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, InjectionToken, inject, signal } from '@angular/core';
 import { A2uiRendererService } from '@a2ui/angular/v0_9';
 import { HttpAgent, type BaseEvent } from '@ag-ui/client';
-import { InspectorService } from '@genui/web-inspector';
 import { PnlGridState } from '@genui/web-genui';
 
 export interface ChatMessage {
@@ -9,9 +8,20 @@ export interface ChatMessage {
   text: string;
 }
 
-/** Browser tools: the agent calls them through AG-UI, the browser executes them.
- * shortcut: fire-and-forget, the agent gets no result back; declare them in RunAgentInput.tools + resume when it must. */
-const BROWSER_TOOLS: Record<string, (grid: PnlGridState) => void> = {
+/** One protocol event seen by the browser. Observing them is optional (the inspector, in libs/extras). */
+export interface ProtocolEvent {
+  runId: string;
+  channel: 'ag-ui' | 'a2ui' | 'action' | 'error';
+  type: string;
+  summary: string;
+  payload: unknown;
+}
+export const PROTOCOL_OBSERVER = new InjectionToken<(event: ProtocolEvent) => void>('PROTOCOL_OBSERVER');
+
+/** Browser tools: the agent calls them through AG-UI, the browser executes them once the server accepted the call.
+ * Each returns whether it could run. shortcut: the agent never gets the browser's result; declare them in
+ * RunAgentInput.tools + resume when it must. */
+const BROWSER_TOOLS: Record<string, (grid: PnlGridState) => boolean> = {
   export_csv: (grid) => grid.exportCsv(),
 };
 
@@ -22,9 +32,11 @@ const BROWSER_TOOLS: Record<string, (grid: PnlGridState) => void> = {
 @Injectable({ providedIn: 'root' })
 export class AgentService {
   private readonly renderer = inject(A2uiRendererService);
-  private readonly inspector = inject(InspectorService);
+  private readonly observe = inject(PROTOCOL_OBSERVER, { optional: true }) ?? (() => {});
   private readonly grid = inject(PnlGridState);
   private readonly agent = new HttpAgent({ url: '/agui', threadId: crypto.randomUUID() });
+  /** Only the latest run may touch the screen: an aborted run can still deliver buffered events. */
+  private activeRun = '';
 
   readonly messages = signal<ChatMessage[]>([]);
   readonly running = signal(false);
@@ -36,14 +48,14 @@ export class AgentService {
   send(text: string): void {
     this.messages.update((m) => [...m, { role: 'user', text }]);
     this.agent.addMessage({ id: crypto.randomUUID(), role: 'user', content: text });
-    const selected = this.grid.selected().map(({ book, trader }) => ({ book, trader }));
-    const context = selected.length ? [{ description: 'Lignes sélectionnées', value: JSON.stringify(selected) }] : [];
-    void this.run({ context });
+    // AG-UI state, read by the orchestrator's code: the selected rows never go into the LLM prompt.
+    this.agent.setState({ selection: this.grid.selected().map(({ book, trader }) => ({ book, trader })) });
+    void this.run({});
   }
 
   /** A2UI action (chart click): handled by the orchestrator without the LLM. */
   sendAction(action: { name: string; context: Record<string, unknown> }): void {
-    this.inspector.record({
+    this.observe({
       channel: 'action',
       type: action.name,
       runId: '',
@@ -55,9 +67,12 @@ export class AgentService {
     void this.run({ forwardedProps: { a2uiAction: action } });
   }
 
-  private async run(params: { context?: { description: string; value: string }[]; forwardedProps?: object }) {
+  private async run(params: { forwardedProps?: object }) {
     if (this.running()) this.agent.abortRun(); // a new action cancels the previous run: the latest one wins
     const runId = crypto.randomUUID().slice(0, 8);
+    const live = () => this.activeRun === runId;
+    const toolNames = new Map<string, string>();
+    this.activeRun = runId;
     this.running.set(true);
     this.activity.set('L’agent réfléchit…');
     try {
@@ -65,30 +80,27 @@ export class AgentService {
         { runId, ...params },
         {
           onEvent: ({ event }) =>
-            this.inspector.record({
-              channel: 'ag-ui',
-              type: event.type,
-              runId,
-              summary: summarize(event),
-              payload: event,
-            }),
-          onToolCallStartEvent: ({ event }) => this.activity.set(`Outil : ${event.toolCallName}…`),
+            this.observe({ channel: 'ag-ui', type: event.type, runId, summary: summarize(event), payload: event }),
+          onToolCallStartEvent: ({ event }) => {
+            toolNames.set(event.toolCallId, event.toolCallName);
+            if (live()) this.activity.set(`Outil : ${event.toolCallName}…`);
+          },
           onToolCallEndEvent: ({ toolCallName }) => {
-            this.messages.update((m) => [...m, { role: 'tool', text: toolCallName }]);
-            BROWSER_TOOLS[toolCallName]?.(this.grid);
+            if (live()) this.messages.update((m) => [...m, { role: 'tool', text: toolCallName }]);
+          },
+          onToolCallResultEvent: ({ event }) => {
+            const tool = BROWSER_TOOLS[toolNames.get(event.toolCallId) ?? ''];
+            if (!tool || !live()) return;
+            // The orchestrator returns JSON; on {"erreur"} the agent already tells the user why.
+            const result = typeof event.content === 'string' ? (JSON.parse(event.content) as { erreur?: string }) : {};
+            if (!result.erreur && !tool(this.grid)) this.fail('Export impossible : aucune grille affichée', runId);
           },
           onCustomEvent: ({ event }) => {
-            if (event.name !== 'a2ui') return;
+            if (event.name !== 'a2ui' || !live()) return;
             const messages = (event.value as { messages: Record<string, { surfaceId?: string }>[] }).messages;
             for (const m of messages) {
               const kind = Object.keys(m).find((k) => k !== 'version') ?? '?';
-              this.inspector.record({
-                channel: 'a2ui',
-                type: kind,
-                runId,
-                summary: m[kind]?.surfaceId ?? '',
-                payload: m,
-              });
+              this.observe({ channel: 'a2ui', type: kind, runId, summary: m[kind]?.surfaceId ?? '', payload: m });
             }
             this.renderer.processMessages(messages);
             const created = messages.map(
@@ -98,22 +110,27 @@ export class AgentService {
             const touched = messages.map((m) => Object.values(m).find((v) => typeof v === 'object')?.surfaceId).pop();
             if (touched) this.lastSurface.set({ id: touched });
           },
-          onTextMessageEndEvent: ({ textMessageBuffer }) =>
-            this.messages.update((m) => [...m, { role: 'assistant', text: textMessageBuffer }]),
-          onRunErrorEvent: ({ event }) => this.fail(event.message, runId),
+          onTextMessageEndEvent: ({ textMessageBuffer }) => {
+            if (live()) this.messages.update((m) => [...m, { role: 'assistant', text: textMessageBuffer }]);
+          },
+          onRunErrorEvent: ({ event }) => {
+            if (live()) this.fail(event.message, runId);
+          },
         },
       );
     } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) this.fail(String(error), runId);
+      if (live() && !(error instanceof DOMException && error.name === 'AbortError')) this.fail(String(error), runId);
     } finally {
-      this.running.set(false);
-      this.activity.set('');
+      if (live()) {
+        this.running.set(false);
+        this.activity.set('');
+      }
     }
   }
 
   private fail(message: string, runId: string): void {
     this.messages.update((m) => [...m, { role: 'error', text: message }]);
-    this.inspector.record({ channel: 'error', type: 'RUN_ERROR', runId, summary: message, payload: message });
+    this.observe({ channel: 'error', type: 'RUN_ERROR', runId, summary: message, payload: message });
   }
 }
 

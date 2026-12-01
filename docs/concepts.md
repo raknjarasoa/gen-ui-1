@@ -16,7 +16,9 @@ Un `POST /agui` avec un `RunAgentInput` (thread, run, messages, contexte), puis 
 
 - Serveur écrit à la main pour que chaque événement soit visible : `apps/orchestrator/src/orchestrator/main.py`.
 - Client : `HttpAgent` de `@ag-ui/client`, dans `apps/web/src/app/agent.service.ts`.
-- Le navigateur joint au message le **contexte** qu'il est seul à connaître (lignes sélectionnées).
+- Le navigateur envoie dans le **state** AG-UI ce qu'il est seul à connaître (lignes sélectionnées). Le code de
+  l'orchestrateur le lit ; le LLM apprend seulement combien de lignes sont sélectionnées. Le **contexte** AG-UI,
+  lui, est destiné au LLM.
 
 ## A2UI : la description de l'écran
 
@@ -51,7 +53,8 @@ centaines de lignes et contient des fonctions, et un modèle on-prem se trompe m
 ## A2A : agent ↔ agent
 
 L'orchestrateur découvre le data-agent par son Agent Card (`/.well-known/agent-card.json`) puis lui envoie un
-message. Une requête de calcul part en **DataPart** (JSON structuré), une question en **TextPart**.
+message. Une requête de calcul ou l'explication d'une sélection part en **DataPart** (JSON structuré, sans LLM),
+une question en **TextPart**.
 
 - Serveur : `to_a2a(root_agent)` d'ADK, `apps/data-agent/src/data_agent/main.py`.
 - Client : `a2a-sdk`, `apps/orchestrator/src/orchestrator/a2a_client.py`. Les résultats d'outils intermédiaires
@@ -69,6 +72,8 @@ Des outils **métier** (`semantic_layer`, `compute_pnl`, `pnl_explain`), jamais 
 ## Agents (Google ADK) et LLM
 
 - `ui_agent` (orchestrateur) : choisit et modifie la vue. `pnl_explainer` (data-agent) : explique une perte.
+- `explain_selection` explique exactement les lignes (book, trader) sélectionnées, à la séance affichée : la
+  sélection va du state AG-UI au data-agent sans passer par le LLM.
 - `PnlDataAgent` est un `BaseAgent` sans LLM pour les calculs (ADR-007).
 - Le modèle vient de `libs/py-common/src/py_common/llm.py` : `LiteLlm("openai/<modèle>")` pour toute API
   compatible OpenAI, ou le replay.
@@ -77,11 +82,12 @@ Des outils **métier** (`semantic_layer`, `compute_pnl`, `pnl_explain`), jamais 
 ## Browser tools
 
 Des outils que l'agent appelle mais que le navigateur exécute, parce que lui seul sait ou peut le faire.
-Ici `export_csv` : l'orchestrateur déclare le tool, le navigateur l'exécute en voyant passer son
-`TOOL_CALL_END` (`BROWSER_TOOLS` dans `agent.service.ts`). La sélection, elle, part avec le message (contexte AG-UI).
+Ici `export_csv` : l'orchestrateur déclare le tool et vérifie qu'une grille est affichée, le navigateur
+l'exécute en voyant passer son `TOOL_CALL_RESULT` sans erreur (`BROWSER_TOOLS` dans `agent.service.ts`).
 
 ## Bonus isolés (`libs/extras`)
 
 - **Replay** (`py-replay`) : remplace seulement le modèle par des cassettes JSON. `REPLAY_REQUEST_LOG=fichier`
   enregistre chaque requête modèle : c'est ce qui permet le test sentinelle.
 - **Inspecteur** (`web-inspector`) : tous les événements reçus par le navigateur, filtrables par canal.
+  Branché seulement dans `app.config.ts` (`PROTOCOL_OBSERVER`) et `app.html` : `AgentService` ne le connaît pas.

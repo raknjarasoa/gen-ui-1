@@ -1,9 +1,5 @@
 {
   "$schema": "./node_modules/nx/schemas/nx-schema.json",
-  "targetDefaults": {
-    "serve": { "continuous": true },
-    "test": { "cache": true },
-    "lint": { "cache": true }
-  },
+  "targetDefaults": { "serve": { "continuous": true } },
   "defaultBase": "main"
 }
