@@ -43,3 +43,10 @@ def test_partial_explain_says_so_in_its_title():
     explain = {"book": "EQ-PAR-03", "as_of": "2026-11-27", "factors": [], "total": 10, "missing_lines": 1}
     title = render.explain_surface(explain, created=True)[0]["updateDataModel"]["value"]["title"]
     assert title.endswith("partiel : 1 ligne(s) sans cours exclue(s)")
+
+
+def test_a_pie_with_a_loss_is_drawn_as_columns():
+    pie = ViewSpec(measures=["pnl_daily"], groupBy=["book"], chart={"type": "pie", "x": "book", "y": "pnl_daily"})
+    rows = [{"book": "A", "pnl_daily": 30.0}, {"book": "B", "pnl_daily": 20.0}, {"book": "B", "pnl_daily": -45.0}]
+    assert render.drawable(pie, rows).chart.type == "column"  # B = -25
+    assert render.drawable(pie, rows[:2]).chart.type == "pie"

@@ -155,6 +155,7 @@ export class PnlGridComponent extends CatalogComponent<typeof PnlGridApi> {
     backgroundColor: 'var(--surface)',
     foregroundColor: 'var(--text)',
     headerBackgroundColor: 'var(--surface-2)',
+    autoHeightMinBodyHeight: 0, // the grand total row is always there: no blank band under short grids
   });
   private readonly state = inject(PnlGridState);
   private gridApi?: GridApi<PnlRow>;

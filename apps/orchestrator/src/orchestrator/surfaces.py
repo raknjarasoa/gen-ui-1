@@ -50,6 +50,9 @@ async def show(thread_id: str, view: ViewSpec) -> dict:
     if not reply["data"]:
         raise RuntimeError("le data-agent n'a renvoyé aucune donnée")
     data = reply["data"][0]
+    if "erreur" in data:  # refused by the data agent: tell the LLM, keep the current view
+        return {"erreur": data["erreur"]}
+    view = render.drawable(view, data["rows"])
     views_changed = thread.view is None or thread.view.views != view.views
     messages = render.main_surface(view, data, created=render.MAIN in thread.created, views_changed=views_changed)
     thread.outbox += messages
@@ -62,7 +65,6 @@ async def show(thread_id: str, view: ViewSpec) -> dict:
         "status": "affiché",
         "as_of": data["as_of"],
         "date": render.fr_date(data["as_of"]),
-        "lignes": len(data["rows"]),
         "totaux": data["totals"],
         "lignes_sans_cours": len(data["missing"]),
         "vue": view.model_dump(mode="json", exclude_none=True),

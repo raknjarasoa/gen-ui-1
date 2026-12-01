@@ -3,7 +3,7 @@
     "when": "explique.*s[ée]lection",
     "steps": [
       {"call": {"name": "explain_selection", "args": {}}},
-      {"text": "Votre sélection ({lignes} ligne(s)) fait {total:,.0f} EUR le {date} : delta {facteurs.delta:,.0f}, gamma {facteurs.gamma:,.0f}, vega {facteurs.vega:,.0f}, theta {facteurs.theta:,.0f}, nouveaux trades {facteurs.new_trades:,.0f}, inexpliqué {facteurs.unexplained:,.0f} EUR. Lignes sans cours exclues : {lignes_sans_cours}."}
+      {"text": "Votre sélection ({lignes} ligne(s)) fait {total:,.0f} EUR le {date} : delta {facteurs.delta:,.0f}, gamma {facteurs.gamma:,.0f}, vega {facteurs.vega:,.0f}, theta {facteurs.theta:,.0f}, nouveaux trades {facteurs.new_trades:,.0f}, inexpliqué {facteurs.unexplained:,.0f} EUR. Lignes sans cours exclues : {lignes_sans_cours:.0f}."}
     ]
   },
   {
@@ -14,7 +14,7 @@
     ]
   },
   {
-    "when": "trader.*(mtd|month)|(mtd|month).*trader",
+    "when": "^[^\\n]*(trader[^\\n]*(mtd|month)|(mtd|month)[^\\n]*trader)",
     "steps": [
       {"call": {"name": "patch_view", "args": {"ops": [
         {"op": "replace", "path": "/groupBy", "value": ["trader"]},

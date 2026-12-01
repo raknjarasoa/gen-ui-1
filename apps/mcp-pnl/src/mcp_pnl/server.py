@@ -4,6 +4,7 @@ import time
 
 import uvicorn
 from mcp.server.mcpserver import Context, MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from py_common import bind_trace, get_logger, settings, setup_logging
 from py_common.config import REPO_ROOT
 
@@ -31,6 +32,9 @@ def _logged(ctx: Context, tool: str, fn, **args):
             rows=len(result.get("rows", [])) if isinstance(result, dict) else None,
         )
         return result
+    except ValueError as exc:  # a business error (unknown book, no position...): its message reaches the caller
+        log.warning("mcp.tool.error", tool=tool, error=str(exc), args=args)
+        raise ToolError(str(exc)) from exc
     except Exception as exc:
         log.warning("mcp.tool.error", tool=tool, error=str(exc), args=args)
         raise

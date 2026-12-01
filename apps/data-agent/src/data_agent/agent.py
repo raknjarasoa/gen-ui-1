@@ -99,7 +99,11 @@ class PnlDataAgent(BaseAgent):
         query = read_data_part(ctx.user_content)
         if query is not None:
             log.info("a2a.task", path="compute (sans LLM)", query=query)
-            result = await compute_pnl(query)
+            try:
+                result = await compute_pnl(query)
+            except ValueError as exc:  # a business error goes back as data, so the caller can tell the user why
+                log.warning("a2a.task.rejected", error=str(exc))
+                result = {"erreur": str(exc)}
             log.info("a2a.artifact", rows=len(result.get("rows", [])), totals=result.get("totals", result.get("total")))
             yield Event(
                 author=self.name,

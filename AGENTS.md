@@ -22,6 +22,16 @@ Start with `README.md`, then `docs/architecture.md` and `docs/adr/`.
   `libs/web-genui/src/view-spec.ts`; tests check both against `libs/catalog/view-spec.example.json`.
 - After changing `data/generate_demo.py`, rerun it and the replay cassettes still have to match.
 
+## Live LLM tests: absolute budget rule
+
+`LLM_MODE=live` or `record` spends real money on the maintainer's own API key. Never exceed **0.05 USD per
+session** without asking first.
+
+- Iterate in replay (free). Go live only for a final check: one short pass per change, on a fresh thread, using
+  the cheapest model (`deepseek-flash`). No loops, no repeated full runs.
+- Read the balance before and after, and report the difference. The balance call costs no tokens:
+  `curl -s https://api.deepseek.com/user/balance -H "Authorization: Bearer $DEEPSEEK_API_KEY"`.
+
 ## Rules worth knowing
 
 - PnL rows must never reach an LLM: tools return totals only, A2UI goes through the AG-UI `CUSTOM` event.

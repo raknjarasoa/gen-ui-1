@@ -46,6 +46,7 @@ export class AgentService {
   readonly lastSurface = signal<{ id: string } | null>(null);
 
   send(text: string): void {
+    this.cancelRunning();
     this.messages.update((m) => [...m, { role: 'user', text }]);
     this.agent.addMessage({ id: crypto.randomUUID(), role: 'user', content: text });
     // AG-UI state, read by the orchestrator's code: the selected rows never go into the LLM prompt.
@@ -55,6 +56,7 @@ export class AgentService {
 
   /** A2UI action (chart click): handled by the orchestrator without the LLM. */
   sendAction(action: { name: string; context: Record<string, unknown> }): void {
+    this.cancelRunning();
     this.observe({
       channel: 'action',
       type: action.name,
@@ -68,7 +70,6 @@ export class AgentService {
   }
 
   private async run(params: { forwardedProps?: object }) {
-    if (this.running()) this.agent.abortRun(); // a new action cancels the previous run: the latest one wins
     const runId = crypto.randomUUID().slice(0, 8);
     const live = () => this.activeRun === runId;
     const toolNames = new Map<string, string>();
@@ -126,6 +127,13 @@ export class AgentService {
         this.activity.set('');
       }
     }
+  }
+
+  /** A new question or click cancels the run in progress: the latest one wins, and the chat says so. */
+  private cancelRunning(): void {
+    if (!this.running()) return;
+    this.agent.abortRun();
+    this.messages.update((m) => [...m, { role: 'tool', text: 'demande précédente annulée' }]);
   }
 
   private fail(message: string, runId: string): void {

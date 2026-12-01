@@ -27,6 +27,19 @@ def _bind(**paths: str) -> dict:
     return {name: {"path": path} for name, path in paths.items()}
 
 
+def drawable(view: ViewSpec, rows: list[dict]) -> ViewSpec:
+    """A pie cannot show a loss: with a negative slice the view is drawn (and reported to the LLM) as columns."""
+    chart = view.chart
+    if not chart or chart.type != "pie":
+        return view
+    sums: dict = {}
+    for row in rows:
+        sums[row.get(chart.x)] = sums.get(row.get(chart.x), 0) + (row.get(chart.y) or 0)
+    if all(v >= 0 for v in sums.values()):
+        return view
+    return view.model_copy(update={"chart": chart.model_copy(update={"type": "column"})})
+
+
 def view_components(view: ViewSpec) -> list[dict]:
     common = _bind(view="/view", rows="/rows", meta="/meta")
     catalog = {

@@ -44,13 +44,16 @@ runner = Runner(app_name="pnl", agent=ui_agent, session_service=InMemorySessionS
 encoder = EventEncoder()
 
 
-def user_text(run: RunAgentInput, selected: int = 0) -> str:
+def user_text(run: RunAgentInput, selected: int = 0, view: str = "") -> str:
     """Last user message, plus the AG-UI context meant for the LLM. The selection itself stays in thread state:
-    the model only learns how many rows are selected."""
+    the model only learns how many rows are selected. `view` is the title of the view on screen, which a drill
+    (done without the LLM) may have changed since the model last saw it."""
     message = next((m for m in reversed(run.messages) if m.role == "user"), None)
     content = getattr(message, "content", "") or ""
     text = content if isinstance(content, str) else " ".join(getattr(p, "text", "") for p in content)
     extra = [f"{c.description} : {c.value}" for c in run.context or []]
+    if view:
+        extra.append(f"vue affichée : {view}")
     if selected:
         extra.append(f"{selected} ligne(s) sélectionnée(s) dans la grille (explain_selection)")
     return text + (f"\n\nContexte : {' | '.join(extra)}" if extra else "")
@@ -94,7 +97,8 @@ async def handle_action(run: RunAgentInput, action: dict) -> AsyncIterator:
 async def handle_message(run: RunAgentInput) -> AsyncIterator:
     thread = surfaces.THREADS[run.thread_id]
     thread.selection = read_selection(run)
-    message = types.Content(role="user", parts=[types.Part(text=user_text(run, len(thread.selection)))])
+    view = thread.view.title() if thread.view else ""
+    message = types.Content(role="user", parts=[types.Part(text=user_text(run, len(thread.selection), view))])
     async for event in runner.run_async(user_id="demo", session_id=run.thread_id, new_message=message):
         for call in event.get_function_calls():
             log.info("agui.tool_call", tool=call.name)
