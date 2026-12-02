@@ -27,12 +27,12 @@ décisions : [docs/adr](docs/adr) · plan validé : [docs/plan-v4.html](docs/pla
 
 ## Démarrer
 
-Prérequis : Node 24, [pnpm](https://pnpm.io) 9, [uv](https://docs.astral.sh/uv/), Google Chrome (tests E2E).
+Prérequis : Node 24 (avec son npm 10+), [uv](https://docs.astral.sh/uv/), Google Chrome (tests E2E).
 
 ```bash
-pnpm install
+npm install
 uv sync --all-packages
-pnpm dev            # nx run-many -t serve --parallel=4 : web, orchestrator, data-agent, mcp-pnl
+npm run dev        # nx run-many -t serve --parallel=4 : web, orchestrator, data-agent, mcp-pnl
 ```
 
 Ouvrir http://localhost:4200 et cliquer une suggestion. Le bouton **Inspecteur** montre chaque
@@ -45,7 +45,7 @@ rejouées depuis `apps/*/cassettes/*.json`. Les protocoles, le calcul DuckDB et 
 
 ```bash
 cp .env.example .env   # puis LLM_MODE=live, LLM_BASE_URL, LLM_MODEL, LLM_API_KEY
-pnpm dev
+npm run dev
 ```
 
 Le serveur doit accepter les appels d'outils (vLLM : `--enable-auto-tool-choice` et le parser d'outils du
@@ -60,9 +60,9 @@ modèle). `LLM_MODE=record` utilise le vrai modèle et enregistre ses réponses 
 ## Tester
 
 ```bash
-pnpm test           # nx run-many -t test : pytest (Python), vitest (builders Angular), E2E backend
-pnpm lint           # ruff + prettier
-pnpm e2e            # Playwright : les 4 services sur la fixture, parcours complet dans Chrome
+npm test           # nx run-many -t test : pytest (Python), vitest (builders Angular), E2E backend
+npm run lint       # ruff + prettier
+npm run e2e        # Playwright : les 4 services sur la fixture, parcours complet dans Chrome
 ```
 
 Le test E2E backend (`tests/test_backend_e2e.py`) vérifie notamment qu'une valeur **sentinelle** présente
@@ -77,7 +77,7 @@ dans les lignes de la fixture n'apparaît dans **aucune** requête envoyée aux 
 | data-agent (A2A) | 8101 | `DATA_AGENT_PORT`, `DATA_AGENT_URL` |
 | mcp-pnl (MCP) | 8102 | `MCP_PORT`, `MCP_URL` |
 
-Les tests utilisent 8200-8202 (pytest) et 8300-8302 + 4300 (Playwright) pour tourner à côté de `pnpm dev`.
+Les tests utilisent 8200-8202 (pytest) et 8300-8302 + 4300 (Playwright) pour tourner à côté de `npm run dev`.
 
 ## Licences
 

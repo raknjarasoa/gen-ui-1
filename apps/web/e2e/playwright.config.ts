@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
-/** Full stack on the hand-checkable fixture, LLM in replay mode, on ports that do not clash with `pnpm dev`. */
+/** Full stack on the hand-checkable fixture, LLM in replay mode, on ports that do not clash with `npm run dev`. */
 const env = {
   LLM_MODE: 'replay',
   DATASET: 'fixture',

@@ -15,9 +15,9 @@ Start with `README.md`, then `docs/architecture.md` and `docs/adr/`.
 
 ## Commands
 
-- `pnpm install && uv sync --all-packages` then `pnpm dev` (4 services, ports 4200/8100/8101/8102).
-- `pnpm test`, `pnpm lint`, `pnpm e2e` (Playwright uses the installed Google Chrome).
-- npm on this machine is an old global v7: use `pnpm`, never `npm`/`npx`.
+- `npm install && uv sync --all-packages` then `npm run dev` (4 services, ports 4200/8100/8101/8102).
+- `npm test`, `npm run lint`, `npm run e2e` (Playwright uses the installed Google Chrome).
+- The global `/usr/local/bin/npm` on the maintainer machine is an old v7 that shadows Node 24's own npm: prefix PATH with `~/.local/share/mise/installs/node/24.22.0/bin` (or call `mise exec -- npm`).
 - After changing `ViewSpec` (Python), run `uv run python libs/catalog/export_schema.py` and update the TS mirror
   `libs/web-genui/src/view-spec.ts`; tests check both against `libs/catalog/view-spec.example.json`.
 - After changing `data/generate_demo.py`, rerun it and the replay cassettes still have to match.

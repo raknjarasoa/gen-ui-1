@@ -3,7 +3,6 @@
   "version": "0.1.0",
   "private": true,
   "description": "Projet de référence Generative UI : Angular 21 + agents Python (ADK) avec AG-UI, A2UI, A2A et MCP.",
-  "packageManager": "pnpm@9.14.4",
   "scripts": {
     "dev": "nx run-many -t serve --parallel=4 --outputStyle=stream",
     "test": "nx run-many -t test",
