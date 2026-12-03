@@ -1,0 +1,47 @@
+{
+  "page": { "kind": "cockpit", "id": "eqd", "version": 3, "dirty": true },
+  "widgets": {
+    "w-3": {
+      "rev": 1,
+      "display": "grid",
+      "wizard": {
+        "type": "table",
+        "datasource": "pnl",
+        "measures": ["pnl_mtd"],
+        "groupBy": ["book"],
+        "filters": {},
+        "title": "PnL MTD par book"
+      },
+      "presentation": { "grid": { "format": "keur", "pinned": ["book"] } }
+    },
+    "w-12": {
+      "rev": 4,
+      "display": "chart",
+      "wizard": {
+        "type": "chart",
+        "datasource": "pnl",
+        "measures": ["pnl_daily"],
+        "groupBy": ["desk"],
+        "filters": { "business_line": ["Equity Derivatives"] },
+        "asOf": "2026-11-27",
+        "chartType": "column",
+        "title": "PnL par desk"
+      },
+      "presentation": {
+        "tooltip": { "lines": [{ "field": "desk" }, { "field": "pnl_daily", "format": "keur" }] },
+        "yAxis": { "title": "PnL (M€)", "format": "meur", "min": 0 },
+        "xAxis": { "sort": "value_desc" },
+        "legend": "bottom",
+        "dataLabels": false
+      }
+    }
+  },
+  "order": ["w-3", "w-12"],
+  "selection": [{ "book": "EQ-PAR-01", "trader": "Alice" }],
+  "conflicts": ["w-3"],
+  "explain": {
+    "title": "PnL explain · EQ-PAR-01 / Alice · 27/11/2026",
+    "total": 130,
+    "factors": [{ "factor": "delta", "label": "Delta", "pnl": 120 }]
+  }
+}

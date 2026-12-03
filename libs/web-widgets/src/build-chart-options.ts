@@ -1,6 +1,7 @@
 import type { Options, PointOptionsObject } from 'highcharts';
 import { formatCompactEur, formatEur } from './format';
-import type { Factor, PnlMeta, PnlRow, ViewSpec } from './view-spec';
+import type { Factor } from './contracts';
+import type { PnlMeta, PnlRow, ViewSpec } from './view-spec';
 
 /** Sum the measure by the chart dimension. Rows come at a finer grain, so the chart re-aggregates. */
 export function aggregate(rows: PnlRow[], view: ViewSpec): { name: string; y: number }[] {

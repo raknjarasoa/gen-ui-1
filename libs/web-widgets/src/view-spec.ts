@@ -1,9 +1,9 @@
 /**
- * TypeScript mirror of libs/catalog (Pydantic ViewSpec). The shared example
- * libs/catalog/view-spec.example.json is type-checked against it in view-spec.spec.ts.
+ * TypeScript mirror of libs/contracts (Pydantic ViewSpec). The shared example
+ * libs/contracts/view-spec.example.json is type-checked against it in builders.spec.ts. Removed at step 4 of plan v5.
  */
-export type Dimension = 'business_line' | 'desk' | 'book' | 'trader' | 'instrument';
-export type Measure = 'pnl_daily' | 'pnl_mtd' | 'pnl_ytd';
+import type { Dimension, Measure } from './contracts';
+
 export type View = 'kpi' | 'chart' | 'grid';
 
 export interface ChartSpec {
@@ -28,9 +28,3 @@ export interface PnlMeta {
 }
 
 export type PnlRow = Partial<Record<Dimension, string>> & Partial<Record<Measure, number | null>>;
-
-export interface Factor {
-  factor: string;
-  label: string;
-  pnl: number;
-}

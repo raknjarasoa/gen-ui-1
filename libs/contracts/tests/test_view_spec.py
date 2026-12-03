@@ -1,11 +1,11 @@
 import json
 
 import pytest
-from pnl_catalog import ViewSpec, apply_patch
+from contracts.view_spec import ViewSpec, apply_patch
 from py_common.config import REPO_ROOT
 from pydantic import ValidationError
 
-CATALOG = REPO_ROOT / "libs" / "catalog"
+CATALOG = REPO_ROOT / "libs" / "contracts"
 
 
 def test_shared_example_is_valid():
@@ -14,7 +14,7 @@ def test_shared_example_is_valid():
 
 def test_exported_schema_is_up_to_date():
     exported = json.loads((CATALOG / "view-spec.schema.json").read_text())
-    assert exported == ViewSpec.model_json_schema(), "run: uv run python libs/catalog/export_schema.py"
+    assert exported == ViewSpec.model_json_schema(), "run: uv run python libs/contracts/export_schema.py"
 
 
 def test_chart_defaults_to_first_group_and_measure():

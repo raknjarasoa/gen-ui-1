@@ -8,7 +8,7 @@ dependencies = []
 dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.8", "httpx>=0.28"]
 
 [tool.uv.workspace]
-members = ["apps/mcp-pnl", "apps/data-agent", "apps/orchestrator", "libs/py-common", "libs/catalog", "libs/extras/py-replay"]
+members = ["apps/mcp-pnl", "apps/data-agent", "apps/orchestrator", "libs/py-common", "libs/contracts", "libs/extras/py-replay"]
 
 [tool.ruff]
 line-length = 120
@@ -26,5 +26,5 @@ filterwarnings = ["ignore:Legacy A2A tracing is deprecated:DeprecationWarning"]
 
 [tool.uv.sources]
 py-common = { workspace = true }
-pnl-catalog = { workspace = true }
+contracts = { workspace = true }
 py-replay = { workspace = true }

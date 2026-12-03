@@ -1,5 +1,5 @@
+from contracts.view_spec import ViewSpec
 from orchestrator import render
-from pnl_catalog import ViewSpec
 
 DATA = {
     "as_of": "2026-11-27",

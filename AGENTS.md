@@ -6,8 +6,8 @@ Start with `README.md`, then `docs/architecture.md` and `docs/adr/`.
 ## Layout
 
 - `apps/web` Angular CLI app (own `angular.json`, no `package.json`: JS deps live at the root). Libs are
-  consumed through TS path aliases `@genui/web-genui`, `@genui/web-inspector` (see `apps/web/tsconfig.json`).
-- `apps/{orchestrator,data-agent,mcp-pnl}` and `libs/{py-common,catalog,extras/py-replay}`: uv workspace members
+  consumed through TS path aliases `@genui/web-widgets`, `@genui/web-inspector` (see `apps/web/tsconfig.json`).
+- `apps/{orchestrator,data-agent,mcp-pnl}` and `libs/{py-common,contracts,extras/py-replay}`: uv workspace members
   (src layout). Each Python app = `agent.py` (logic) + `main.py` (server).
 - `libs/extras/*` are optional extras (replay LLM, protocol inspector): the main path must not import them,
   except `py_common.llm` which imports `py_replay` lazily in replay mode.
@@ -18,8 +18,8 @@ Start with `README.md`, then `docs/architecture.md` and `docs/adr/`.
 - `npm install && uv sync --all-packages` then `npm run dev` (4 services, ports 4200/8100/8101/8102).
 - `npm test`, `npm run lint`, `npm run e2e` (Playwright uses the installed Google Chrome).
 - The global `/usr/local/bin/npm` on the maintainer machine is an old v7 that shadows Node 24's own npm: prefix PATH with `~/.local/share/mise/installs/node/24.22.0/bin` (or call `mise exec -- npm`).
-- After changing `ViewSpec` (Python), run `uv run python libs/catalog/export_schema.py` and update the TS mirror
-  `libs/web-genui/src/view-spec.ts`; tests check both against `libs/catalog/view-spec.example.json`.
+- After changing a contract in `libs/contracts` (Python), run `uv run python libs/contracts/export_schema.py` and
+  update the TS mirror `libs/web-widgets/src/contracts.ts`; tests check both against `libs/contracts/*.example.json`.
 - After changing `data/generate_demo.py`, rerun it and the replay cassettes still have to match.
 
 ## Live LLM tests: absolute budget rule

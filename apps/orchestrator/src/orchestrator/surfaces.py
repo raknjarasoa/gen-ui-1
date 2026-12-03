@@ -8,7 +8,7 @@ from collections import defaultdict
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 
-from pnl_catalog import ViewSpec
+from contracts.view_spec import ViewSpec
 from py_common import get_logger
 
 from orchestrator import render

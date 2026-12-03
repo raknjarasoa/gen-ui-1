@@ -9,7 +9,7 @@ Rules (see docs/architecture.md):
 
 import datetime as dt
 
-from pnl_catalog import CATALOG_ID, ViewSpec
+from contracts.view_spec import CATALOG_ID, ViewSpec
 
 VERSION = "v0.9.1"
 MAIN, EXPLAIN = "main", "explain"

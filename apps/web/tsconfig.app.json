@@ -6,7 +6,7 @@
   },
   "include": [
     "src/**/*.ts",
-    "../../libs/web-genui/src/**/*.ts",
+    "../../libs/web-widgets/src/**/*.ts",
     "../../libs/extras/web-inspector/src/**/*.ts"
   ],
   "exclude": [

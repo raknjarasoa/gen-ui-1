@@ -1,0 +1,615 @@
+{
+  "$defs": {
+    "Explain": {
+      "additionalProperties": false,
+      "description": "Written by the agent's code (aggregated factors only), drawn as a waterfall by the browser.",
+      "properties": {
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "total": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Total"
+        },
+        "factors": {
+          "items": {
+            "$ref": "#/$defs/Factor"
+          },
+          "title": "Factors",
+          "type": "array"
+        }
+      },
+      "required": [
+        "title",
+        "total",
+        "factors"
+      ],
+      "title": "Explain",
+      "type": "object"
+    },
+    "Factor": {
+      "additionalProperties": false,
+      "properties": {
+        "factor": {
+          "title": "Factor",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "pnl": {
+          "title": "Pnl",
+          "type": "number"
+        }
+      },
+      "required": [
+        "factor",
+        "label",
+        "pnl"
+      ],
+      "title": "Factor",
+      "type": "object"
+    },
+    "GridPresentation": {
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "anyOf": [
+            {
+              "enum": [
+                "eur",
+                "keur",
+                "meur",
+                "compact"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Format"
+        },
+        "pinned": {
+          "description": "Colonnes figées à gauche",
+          "items": {
+            "enum": [
+              "business_line",
+              "desk",
+              "book",
+              "trader",
+              "instrument"
+            ],
+            "type": "string"
+          },
+          "title": "Pinned",
+          "type": "array"
+        }
+      },
+      "title": "GridPresentation",
+      "type": "object"
+    },
+    "Line": {
+      "additionalProperties": false,
+      "description": "A selected grid line. Read by code (explain_selection), never shown to the LLM.",
+      "properties": {
+        "book": {
+          "title": "Book",
+          "type": "string"
+        },
+        "trader": {
+          "title": "Trader",
+          "type": "string"
+        }
+      },
+      "required": [
+        "book",
+        "trader"
+      ],
+      "title": "Line",
+      "type": "object"
+    },
+    "Page": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "vue",
+            "cockpit"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Version de layout chargée ; absent = jamais enregistré",
+          "title": "Version"
+        },
+        "dirty": {
+          "default": false,
+          "description": "Des changements non enregistrés",
+          "title": "Dirty",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "title": "Page",
+      "type": "object"
+    },
+    "Presentation": {
+      "additionalProperties": false,
+      "description": "Settings with no screen in the app: the chat is their only menu. Every field is optional:\nabsent = today's default rendering.",
+      "properties": {
+        "tooltip": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Tooltip"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "yAxis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/YAxis"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "xAxis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/XAxis"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "legend": {
+          "anyOf": [
+            {
+              "enum": [
+                "bottom",
+                "right",
+                "none"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Legend"
+        },
+        "dataLabels": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Datalabels"
+        },
+        "grid": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GridPresentation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "Presentation",
+      "type": "object"
+    },
+    "Tooltip": {
+      "additionalProperties": false,
+      "properties": {
+        "lines": {
+          "items": {
+            "$ref": "#/$defs/TooltipLine"
+          },
+          "minItems": 1,
+          "title": "Lines",
+          "type": "array"
+        }
+      },
+      "required": [
+        "lines"
+      ],
+      "title": "Tooltip",
+      "type": "object"
+    },
+    "TooltipLine": {
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "anyOf": [
+            {
+              "enum": [
+                "business_line",
+                "desk",
+                "book",
+                "trader",
+                "instrument"
+              ],
+              "type": "string"
+            },
+            {
+              "enum": [
+                "pnl_daily",
+                "pnl_mtd",
+                "pnl_ytd"
+              ],
+              "type": "string"
+            }
+          ],
+          "title": "Field"
+        },
+        "format": {
+          "anyOf": [
+            {
+              "enum": [
+                "eur",
+                "keur",
+                "meur",
+                "compact"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Format"
+        }
+      },
+      "required": [
+        "field"
+      ],
+      "title": "TooltipLine",
+      "type": "object"
+    },
+    "WidgetState": {
+      "additionalProperties": false,
+      "description": "One widget. rev grows only on manual edits: the agent's delta starts with `test rev`, so the user wins.",
+      "properties": {
+        "rev": {
+          "title": "Rev",
+          "type": "integer"
+        },
+        "display": {
+          "enum": [
+            "chart",
+            "grid"
+          ],
+          "title": "Display",
+          "type": "string"
+        },
+        "wizard": {
+          "$ref": "#/$defs/WizardModel"
+        },
+        "presentation": {
+          "$ref": "#/$defs/Presentation"
+        }
+      },
+      "required": [
+        "rev",
+        "display",
+        "wizard"
+      ],
+      "title": "WidgetState",
+      "type": "object"
+    },
+    "WizardModel": {
+      "additionalProperties": false,
+      "description": "The three wizard steps: type > source > customisation. The agent writes the same thing to create a widget.",
+      "properties": {
+        "type": {
+          "description": "chart : bascule grille/graphique ; table : grille seule",
+          "enum": [
+            "chart",
+            "table"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "datasource": {
+          "const": "pnl",
+          "default": "pnl",
+          "title": "Datasource",
+          "type": "string"
+        },
+        "measures": {
+          "items": {
+            "enum": [
+              "pnl_daily",
+              "pnl_mtd",
+              "pnl_ytd"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Measures",
+          "type": "array"
+        },
+        "groupBy": {
+          "items": {
+            "enum": [
+              "business_line",
+              "desk",
+              "book",
+              "trader",
+              "instrument"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Groupby",
+          "type": "array"
+        },
+        "filters": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "propertyNames": {
+            "enum": [
+              "business_line",
+              "desk",
+              "book",
+              "trader",
+              "instrument"
+            ]
+          },
+          "title": "Filters",
+          "type": "object"
+        },
+        "asOf": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Séance ; absent = dernière séance",
+          "title": "Asof"
+        },
+        "chartType": {
+          "anyOf": [
+            {
+              "enum": [
+                "column",
+                "bar",
+                "line",
+                "pie"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Seulement si type = chart ; défaut column",
+          "title": "Charttype"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Défaut : dérivé des mesures et du regroupement",
+          "title": "Title"
+        }
+      },
+      "required": [
+        "type",
+        "measures",
+        "groupBy"
+      ],
+      "title": "WizardModel",
+      "type": "object"
+    },
+    "XAxis": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "sort": {
+          "anyOf": [
+            {
+              "enum": [
+                "name",
+                "value_asc",
+                "value_desc"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sort"
+        }
+      },
+      "title": "XAxis",
+      "type": "object"
+    },
+    "YAxis": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "format": {
+          "anyOf": [
+            {
+              "enum": [
+                "eur",
+                "keur",
+                "meur",
+                "compact"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Format"
+        },
+        "min": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min"
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max"
+        }
+      },
+      "title": "YAxis",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "page": {
+      "$ref": "#/$defs/Page"
+    },
+    "widgets": {
+      "additionalProperties": {
+        "$ref": "#/$defs/WidgetState"
+      },
+      "title": "Widgets",
+      "type": "object"
+    },
+    "order": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Order",
+      "type": "array"
+    },
+    "selection": {
+      "items": {
+        "$ref": "#/$defs/Line"
+      },
+      "title": "Selection",
+      "type": "array"
+    },
+    "conflicts": {
+      "description": "Widgets modifiés à la main pendant le run",
+      "items": {
+        "type": "string"
+      },
+      "title": "Conflicts",
+      "type": "array"
+    },
+    "explain": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Explain"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "page"
+  ],
+  "title": "AgentState",
+  "type": "object"
+}

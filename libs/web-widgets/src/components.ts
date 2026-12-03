@@ -22,7 +22,8 @@ import { buildChartOptions, buildWaterfallOptions } from './build-chart-options'
 import { buildGridOptions } from './build-grid-options';
 import { formatEur } from './format';
 import { PnlGridState } from './pnl-grid.service';
-import type { Factor, PnlMeta, PnlRow, ViewSpec } from './view-spec';
+import type { Factor } from './contracts';
+import type { PnlMeta, PnlRow, ViewSpec } from './view-spec';
 
 /* ---- Catalog APIs: what an agent may send. Every prop is a binding to the A2UI data model. ---- */
 const bound = { view: DynamicValueSchema, rows: DynamicValueSchema, meta: DynamicValueSchema };

@@ -10,7 +10,7 @@ import {
   WaterfallComponent,
 } from './components';
 
-/** Must equal CATALOG_ID in libs/catalog (Python): the agent names it in createSurface. */
+/** Must equal CATALOG_ID in libs/contracts (Python): the agent names it in createSurface. */
 export const PNL_CATALOG_ID = 'https://generative-ui.local/catalogs/pnl/v1';
 
 /**

@@ -1,6 +1,6 @@
 import { ApplicationConfig, Injector, inject, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideA2Ui, provideMarkdownRenderer } from '@a2ui/angular/v0_9';
-import { createPnlCatalog } from '@genui/web-genui';
+import { createPnlCatalog } from '@genui/web-widgets';
 import { InspectorService } from '@genui/web-inspector';
 import { AgentService, PROTOCOL_OBSERVER } from './agent.service';
 

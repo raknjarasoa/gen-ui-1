@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import example from '../../catalog/view-spec.example.json';
-import schema from '../../catalog/view-spec.schema.json';
+import example from '../../contracts/view-spec.example.json';
+import schema from '../../contracts/view-spec.schema.json';
 import { aggregate, buildChartOptions, buildWaterfallOptions } from './build-chart-options';
 import { buildGridOptions, groupLevels } from './build-grid-options';
-import type { ChartSpec, Dimension, Measure, PnlMeta, PnlRow, View, ViewSpec } from './view-spec';
+import type { Dimension, Measure } from './contracts';
+import type { ChartSpec, PnlMeta, PnlRow, View, ViewSpec } from './view-spec';
 
 // Every key and enum value of the TypeScript mirror, listed exhaustively: `satisfies Record<...>` makes `tsc`
 // (run by the test target) reject a missing or extra entry, and the test compares them with the Python schema.

@@ -3,9 +3,9 @@
 from pathlib import Path
 from typing import Any, Literal
 
+from contracts.view_spec import ViewSpec, apply_patch
 from google.adk.agents import LlmAgent
 from google.adk.tools import ToolContext
-from pnl_catalog import ViewSpec, apply_patch
 from py_common import get_logger
 from py_common.llm import make_model
 from pydantic import BaseModel

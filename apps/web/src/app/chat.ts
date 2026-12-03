@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
-import { PnlGridState } from '@genui/web-genui';
+import { PnlGridState } from '@genui/web-widgets';
 import { AgentService } from './agent.service';
 
 const SUGGESTIONS = [

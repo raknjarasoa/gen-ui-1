@@ -13,8 +13,8 @@
     "target": "ES2022",
     "module": "preserve",
     "paths": {
-      "@genui/web-genui": [
-        "../../libs/web-genui/src/index.ts"
+      "@genui/web-widgets": [
+        "../../libs/web-widgets/src/index.ts"
       ],
       "@genui/web-inspector": [
         "../../libs/extras/web-inspector/src/index.ts"

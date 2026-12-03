@@ -27,12 +27,12 @@ from ag_ui.core import (
     ToolCallStartEvent,
 )
 from ag_ui.encoder import EventEncoder
+from contracts.view_spec import apply_patch
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
 from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
-from pnl_catalog import apply_patch
 from py_common import bind_trace, get_logger, settings, setup_logging
 
 from orchestrator import surfaces

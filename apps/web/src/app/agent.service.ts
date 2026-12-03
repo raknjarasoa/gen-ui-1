@@ -1,7 +1,7 @@
 import { Injectable, InjectionToken, inject, signal } from '@angular/core';
 import { A2uiRendererService } from '@a2ui/angular/v0_9';
 import { HttpAgent, type BaseEvent } from '@ag-ui/client';
-import { PnlGridState } from '@genui/web-genui';
+import { PnlGridState } from '@genui/web-widgets';
 
 export interface ChatMessage {
   role: 'user' | 'assistant' | 'tool' | 'error';

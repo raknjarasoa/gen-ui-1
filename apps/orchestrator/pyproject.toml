@@ -2,7 +2,7 @@
 name = "orchestrator"
 version = "0.1.0"
 requires-python = ">=3.13"
-dependencies = ["py-common", "pnl-catalog", "google-adk[a2a]", "litellm", "ag-ui-protocol", "fastapi", "uvicorn", "httpx", "py-replay"]
+dependencies = ["py-common", "contracts", "google-adk[a2a]", "litellm", "ag-ui-protocol", "fastapi", "uvicorn", "httpx", "py-replay"]
 
 [build-system]
 requires = ["hatchling"]
@@ -10,5 +10,5 @@ build-backend = "hatchling.build"
 
 [tool.uv.sources]
 py-common = { workspace = true }
-pnl-catalog = { workspace = true }
+contracts = { workspace = true }
 py-replay = { workspace = true }

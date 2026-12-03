@@ -1,8 +1,9 @@
 import type { ColDef, GridOptions } from 'ag-grid-community';
 import { formatEur } from './format';
-import type { Dimension, PnlMeta, PnlRow, ViewSpec } from './view-spec';
+import type { Dimension } from './contracts';
+import type { PnlMeta, PnlRow, ViewSpec } from './view-spec';
 
-/** Rows arrive at the book x trader grain (see ViewSpec.data_dimensions in libs/catalog). */
+/** Rows arrive at the book x trader grain (see ViewSpec.data_dimensions in libs/contracts). */
 const GRAIN: Dimension[] = ['book', 'trader'];
 
 /** groupBy first, then the remaining grain levels: desk › book › trader. */

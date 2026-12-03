@@ -10,5 +10,5 @@ build-backend = "hatchling.build"
 
 [tool.uv.sources]
 py-common = { workspace = true }
-pnl-catalog = { workspace = true }
+contracts = { workspace = true }
 py-replay = { workspace = true }

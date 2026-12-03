@@ -3,7 +3,7 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
   "tags": ["lang:ts"],
-  "implicitDependencies": ["web-genui", "web-inspector"],
+  "implicitDependencies": ["web-widgets", "web-inspector"],
   "targets": {
     "serve": { "command": "ng serve", "options": { "cwd": "apps/web" } },
     "build": { "command": "ng build", "options": { "cwd": "apps/web" }, "outputs": ["{workspaceRoot}/dist/apps/web"] },

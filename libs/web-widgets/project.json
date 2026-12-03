@@ -1,0 +1,10 @@
+{
+  "name": "web-widgets",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "tags": ["lang:ts"],
+  "targets": {
+    "test": { "command": "vitest run --root libs/web-widgets && tsc --noEmit -p libs/web-widgets/tsconfig.spec.json" },
+    "lint": { "command": "prettier --check libs/web-widgets/src" }
+  }
+}
