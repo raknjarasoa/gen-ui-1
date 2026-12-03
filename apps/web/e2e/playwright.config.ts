@@ -1,9 +1,11 @@
 import { join } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
-/** Full stack on the hand-checkable fixture, LLM in replay mode, on ports that do not clash with `npm run dev`. */
+/** Full stack on the hand-checkable fixture, LLM in replay mode, on ports that do not clash with `npm run dev`.
+ * Re-record the cassettes with `LLM_MODE=record` (and LLM_* set): one pass, mind the budget rule in AGENTS.md. */
+const llmMode = process.env['LLM_MODE'] ?? 'replay';
 const env = {
-  LLM_MODE: 'replay',
+  LLM_MODE: llmMode,
   DATASET: 'fixture',
   ORCHESTRATOR_PORT: '8300',
   DATA_AGENT_PORT: '8301',
@@ -18,7 +20,8 @@ const web = join(__dirname, '..');
 
 export default defineConfig({
   testDir: '.',
-  timeout: 60_000,
+  timeout: llmMode === 'replay' ? 60_000 : 240_000,
+  expect: { timeout: llmMode === 'replay' ? 5_000 : 45_000 }, // a real model takes seconds per answer
   workers: 1, // one shared app-api: a version saved by one test is the page another test opens
   use: { baseURL: 'http://localhost:4300', channel: 'chrome', trace: 'retain-on-failure' },
   webServer: [

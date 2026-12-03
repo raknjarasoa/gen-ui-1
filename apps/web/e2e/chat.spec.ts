@@ -39,7 +39,7 @@ test('conflit : une modification à la main pendant le run gagne, et l’agent l
   const next = page.waitForRequest('**/agui');
   await ask(page, 'combien fait le PnL jour par desk ?');
   expect((await next).postDataJSON().state.conflicts).toEqual(['w-1']);
-  await expect(page.locator('.msg.assistant').last()).toContainText('195 EUR'); // get_totals, same total as the grid
+  await expect(page.locator('.msg.assistant').last()).toContainText(/\b195\b/); // get_totals, same total as the grid
 });
 
 test('Cockpit : ajouter depuis la bibliothèque, retirer les MTD, annuler ; créer un graphique', async ({ page }) => {
@@ -66,7 +66,7 @@ test('explique ma sélection : waterfall des facteurs, totaux seulement', async 
   await page.getByRole('button', { name: 'Explique ma sélection' }).click();
   await expect(page.getByTestId('waterfall').locator('.highcharts-point').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: /PnL explain · 6 ligne\(s\) sélectionnée\(s\)/ })).toBeVisible();
-  await expect(page.locator('.msg.assistant').last()).toContainText('195 EUR');
+  await expect(page.locator('.msg.assistant').last()).toContainText(/\b195\b/);
 });
 
 test('outils du navigateur : exporter, enregistrer, ouvrir le wizard, naviguer', async ({ page }) => {

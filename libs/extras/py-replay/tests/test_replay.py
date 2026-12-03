@@ -109,3 +109,34 @@ async def test_recording_keeps_parallel_calls_and_the_whole_prompt(tmp_path):
     assert (await answer(replay, request(user, types.Content(role="model", parts=calls), both))).text == "Fait."
     other = types.Content(role="user", parts=[types.Part(text="x" * 100 + " book B")])
     assert "mode replay" in (await answer(replay, request(other))).text  # same prefix, different question
+
+
+async def test_recording_calls_the_inner_model_by_its_own_name(tmp_path):
+    """ADK puts the agent's model name ("recording") in the request; LiteLlm would send that name to the server."""
+    seen = []
+
+    class Inner(TwoCalls):
+        async def generate_content_async(self, llm_request, stream=False):
+            seen.append(llm_request.model)
+            async for r in super().generate_content_async(llm_request, stream):
+                yield r
+
+    recorder = RecordingLlm(inner=Inner(model="openai/deepseek-flash"), cassette=tmp_path / "rec.json")
+    user = types.Content(role="user", parts=[types.Part(text="book A")])
+    [_ async for _ in recorder.generate_content_async(LlmRequest(model="recording", contents=[user]))]
+    assert seen == ["openai/deepseek-flash"]
+
+
+async def test_replay_never_repeats_a_tool_call_past_the_recorded_steps(tmp_path):
+    """A recording can end on a call (the model said nothing after it): replaying it again would loop forever."""
+    path = tmp_path / "rec.json"
+    path.write_text(json.dumps([{"when": "enregistre", "steps": [{"call": {"name": "save_layout", "args": {}}}]}]))
+    user = types.Content(role="user", parts=[types.Part(text="enregistre")])
+    call = types.Content(
+        role="model", parts=[types.Part(function_call=types.FunctionCall(name="save_layout", args={}))]
+    )
+    done = types.Content(
+        role="user", parts=[types.Part(function_response=types.FunctionResponse(name="save_layout", response={}))]
+    )
+    after = [r async for r in ReplayLlm(cassette=path).generate_content_async(request(user, call, done))][0]
+    assert not any(p.function_call for p in after.content.parts)

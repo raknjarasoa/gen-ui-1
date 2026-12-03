@@ -6,7 +6,8 @@ Cassette format (JSON list of turns, first match wins):
     {"when": "regex on the user text (named groups usable as {name})",
      "steps": [{"call": {"name": "show_pnl", "args": {...}}}, {"text": "Total : {totals.pnl_daily:,.0f} EUR"}]}
 
-Step i is played after i tool-result messages have come back for the current user message.
+Step i is played after i tool-result messages have come back for the current user message; past the last step,
+replay only repeats its text, never a tool call.
 A step is one model response: {"call": ...}, {"calls": [...]} (parallel calls) and/or {"text": ...}.
 In a text step, {a.b} reads the last tool result (dotted path) and {name} a regex group.
 If the last tool result is an error ({"erreur": ...}), replay says so instead of playing the success text.
@@ -94,7 +95,8 @@ class ReplayLlm(BaseLlm):
             if not match:
                 continue
             steps = turn["steps"]
-            step = steps[min(results, len(steps) - 1)]
+            # Past the recorded steps, never call a tool again (that would loop): only the last text, if any.
+            step = steps[results] if results < len(steps) else {"text": steps[-1].get("text", "")}
             groups = {k: v for k, v in match.groupdict().items() if v is not None}
             last = _last_tool_result(llm_request) if results else {}
             error = last.get("erreur") or last.get("error")
@@ -142,6 +144,8 @@ class RecordingLlm(BaseLlm):
     ) -> AsyncGenerator[LlmResponse]:
         text, results = _last_user_text(llm_request)
         calls, texts = [], []
+        # ADK names the agent's model in the request ("recording"); LiteLlm would send that name to the server.
+        llm_request.model = self.inner.model
         async for response in self.inner.generate_content_async(llm_request, stream):
             for p in (response.content.parts if response.content else None) or []:
                 if p.function_call:

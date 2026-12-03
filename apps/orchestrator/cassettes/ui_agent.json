@@ -1,90 +1,576 @@
 [
   {
+    "when": "^prépare\\ un\\ widget\\ du\\ PnL\\ MTD\\ par\\ trader,\\ je\\ finirai\\\n\\\nContexte\\ :\\ page\\ cockpit\\ eqd,\\ 10\\ widget\\(s\\)$",
+    "steps": [
+      {
+        "call": {
+          "name": "search_library",
+          "args": {
+            "query": "PnL MTD"
+          }
+        }
+      },
+      {
+        "call": {
+          "name": "open_widget_wizard",
+          "args": {
+            "wizard": {
+              "type": "chart",
+              "datasource": "pnl",
+              "measures": [
+                "pnl_mtd"
+              ],
+              "groupBy": [
+                "trader"
+              ],
+              "chartType": "column",
+              "title": "PnL MTD par trader"
+            }
+          }
+        }
+      },
+      {
+        "text": "Le wizard est ouvert pré-rempli (mesure PnL MTD, regroupement par trader, titre « PnL MTD par trader ») : il vous reste à valider ou ajuster le type de graphique pour terminer."
+      }
+    ]
+  },
+  {
+    "when": "^ouvre\\ le\\ cockpit\\ eqd\\\n\\\nContexte\\ :\\ page\\ vue\\ pnl\\-desk,\\ 1\\ widget\\(s\\)$",
+    "steps": [
+      {
+        "call": {
+          "name": "open_page",
+          "args": {
+            "kind": "cockpit",
+            "id": "eqd"
+          }
+        }
+      },
+      {
+        "text": "Le cockpit EQD est en cours d'ouverture dans le navigateur (le layout « clôture » avait bien été enregistré juste avant)."
+      }
+    ]
+  },
+  {
+    "when": "^enregistre\\ le\\ layout\\ sous\\ «\\ clôture\\ »\\\n\\\nContexte\\ :\\ page\\ vue\\ pnl\\-desk,\\ 1\\ widget\\(s\\)$",
+    "steps": [
+      {
+        "call": {
+          "name": "save_layout",
+          "args": {
+            "name": "clôture"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "when": "^exporte\\ ce\\ tableau\\\n\\\nContexte\\ :\\ page\\ vue\\ pnl\\-desk,\\ 1\\ widget\\(s\\)$",
+    "steps": [
+      {
+        "call": {
+          "name": "find_widgets",
+          "args": {
+            "query": ""
+          }
+        }
+      },
+      {
+        "call": {
+          "name": "export_csv",
+          "args": {
+            "id": "w-1"
+          }
+        }
+      },
+      {
+        "text": "L'export CSV du tableau « PnL jour par desk » (w-1) a été lancé dans le navigateur, avec les filtres et colonnes visibles."
+      }
+    ]
+  },
+  {
+    "when": "^Explique\\ ma\\ sélection\\\n\\\nContexte\\ :\\ page\\ vue\\ pnl\\-desk,\\ 1\\ widget\\(s\\)\\ \\|\\ 6\\ ligne\\(s\\)\\ sélectionnée\\(s\\)\\ \\(explain_selection\\)$",
+    "steps": [
+      {
+        "call": {
+          "name": "explain_selection",
+          "args": {}
+        }
+      },
+      {
+        "text": "Sur les 6 lignes sélectionnées à la séance du 27/11/2026, le PnL total est de 195 (dont delta 180 et nouveaux trades 15, gamma/vega/theta nuls) ; à noter 1 ligne sans cours, qui rend le total partiel."
+      }
+    ]
+  },
+  {
+    "when": "^crée\\ un\\ graphique\\ en\\ barres\\ du\\ PnL\\ jour\\ par\\ book,\\ Equity\\ Cash\\ seulement\\\n\\\nContexte\\ :\\ page\\ cockpit\\ eqd,\\ 10\\ widget\\(s\\)$",
+    "steps": [
+      {
+        "calls": [
+          {
+            "name": "find_widgets",
+            "args": {
+              "query": "desk"
+            }
+          },
+          {
+            "name": "find_widgets",
+            "args": {
+              "query": "PnL jour"
+            }
+          }
+        ]
+      },
+      {
+        "call": {
+          "name": "add_widget",
+          "args": {
+            "wizard": {
+              "type": "chart",
+              "datasource": "pnl",
+              "measures": [
+                "pnl_daily"
+              ],
+              "groupBy": [
+                "book"
+              ],
+              "filters": {
+                "desk": [
+                  "Equity Cash"
+                ]
+              },
+              "chartType": "bar",
+              "title": "PnL jour par book · Equity Cash"
+            }
+          }
+        }
+      },
+      {
+        "text": "J'ai créé le graphique en barres « PnL jour par book · Equity Cash » (id w-06954d), filtré sur le desk Equity Cash."
+      }
+    ]
+  },
+  {
+    "when": "^ajoute\\ le\\ PnL\\ YTD\\ par\\ desk\\ depuis\\ la\\ bibliothèque\\ et\\ retire\\ les\\ widgets\\ MTD\\\n\\\nContexte\\ :\\ page\\ cockpit\\ eqd,\\ 10\\ widget\\(s\\)$",
+    "steps": [
+      {
+        "calls": [
+          {
+            "name": "search_library",
+            "args": {
+              "query": "PnL YTD desk"
+            }
+          },
+          {
+            "name": "find_widgets",
+            "args": {
+              "query": "MTD"
+            }
+          }
+        ],
+        "text": "Je cherche dans la bibliothèque et sur la page."
+      },
+      {
+        "calls": [
+          {
+            "name": "search_library",
+            "args": {
+              "query": "YTD"
+            }
+          },
+          {
+            "name": "search_library",
+            "args": {
+              "query": "PnL"
+            }
+          }
+        ]
+      },
+      {
+        "calls": [
+          {
+            "name": "add_widget",
+            "args": {
+              "ref": "pnl-ytd-desk"
+            }
+          },
+          {
+            "name": "remove_widgets",
+            "args": {
+              "ids": [
+                "w-2",
+                "w-5",
+                "w-8"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "text": "J'ai ajouté le widget « PnL YTD par desk » (id w-1e4b8a) depuis la bibliothèque et retiré les trois widgets MTD : PnL MTD par desk, par book et par trader."
+      }
+    ]
+  },
+  {
+    "when": "^combien\\ fait\\ le\\ PnL\\ jour\\ par\\ desk\\ \\?\\\n\\\nContexte\\ :\\ page\\ vue\\ pnl\\-desk,\\ 1\\ widget\\(s\\)\\ \\|\\ modifiés\\ à\\ la\\ main\\ pendant\\ ta\\ dernière\\ action,\\ non\\ touchés\\ :\\ w\\-1$",
+    "steps": [
+      {
+        "calls": [
+          {
+            "name": "find_widgets",
+            "args": {
+              "query": ""
+            }
+          },
+          {
+            "name": "search_library",
+            "args": {
+              "query": "PnL par desk"
+            }
+          }
+        ]
+      },
+      {
+        "call": {
+          "name": "get_totals",
+          "args": {
+            "id": "w-1"
+          }
+        }
+      },
+      {
+        "text": "Le widget « PnL jour par desk » (modifié à la main, je n'y ai pas touché) affiche un PnL jour total de 195,0 EUR à la séance du 27/11/2026, avec 1 ligne sans cours qui rend le total partiel."
+      }
+    ]
+  },
+  {
+    "when": "^passe\\ en\\ graphique,\\ par\\ trader\\\n\\\nContexte\\ :\\ page\\ vue\\ pnl\\-desk,\\ 1\\ widget\\(s\\)$",
+    "steps": [
+      {
+        "call": {
+          "name": "find_widgets",
+          "args": {
+            "query": ""
+          }
+        }
+      },
+      {
+        "call": {
+          "name": "update_widgets",
+          "args": {
+            "ids": [
+              "w-1"
+            ],
+            "ops": [
+              {
+                "op": "replace",
+                "path": "/display",
+                "value": "chart"
+              },
+              {
+                "op": "replace",
+                "path": "/wizard/groupBy",
+                "value": [
+                  "trader"
+                ]
+              },
+              {
+                "op": "replace",
+                "path": "/wizard/title",
+                "value": "PnL jour par trader"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "text": "Le widget « PnL jour par desk » est passé en graphique (colonnes) et regroupé par trader, sous le titre « PnL jour par trader »."
+      }
+    ]
+  },
+  {
     "when": "explique.*s[ée]lection",
     "steps": [
-      {"call": {"name": "explain_selection", "args": {}}},
-      {"text": "Votre sélection ({lignes} ligne(s)) fait {total:,.0f} EUR le {séance} : delta {facteurs.delta:,.0f}, gamma {facteurs.gamma:,.0f}, vega {facteurs.vega:,.0f}, theta {facteurs.theta:,.0f}, nouveaux trades {facteurs.new_trades:,.0f}, inexpliqué {facteurs.unexplained:,.0f} EUR."}
+      {
+        "call": {
+          "name": "explain_selection",
+          "args": {}
+        }
+      },
+      {
+        "text": "Votre sélection ({lignes} ligne(s)) fait {total:,.0f} EUR le {séance} : delta {facteurs.delta:,.0f}, gamma {facteurs.gamma:,.0f}, vega {facteurs.vega:,.0f}, theta {facteurs.theta:,.0f}, nouveaux trades {facteurs.new_trades:,.0f}, inexpliqué {facteurs.unexplained:,.0f} EUR."
+      }
     ]
   },
   {
     "when": "pourquoi.*?(?P<book>[A-Z0-9]{2,3}-[A-Z]{3}-\\d{2})",
     "steps": [
-      {"call": {"name": "explain_pnl", "args": {"question": "Pourquoi le book {book} perd-il autant ?"}}},
-      {"text": "{explication}"}
+      {
+        "call": {
+          "name": "explain_pnl",
+          "args": {
+            "question": "Pourquoi le book {book} perd-il autant ?"
+          }
+        }
+      },
+      {
+        "text": "{explication}"
+      }
     ]
   },
   {
     "when": "^passe en graphique,? par trader",
     "steps": [
-      {"call": {"name": "find_widgets", "args": {"query": ""}}},
-      {"call": {"name": "update_widgets", "args": {"ids": ["w-1"], "ops": [
-        {"op": "replace", "path": "/display", "value": "chart"},
-        {"op": "replace", "path": "/wizard/groupBy", "value": ["trader"]}
-      ]}}},
-      {"text": "Le widget est maintenant un graphique du PnL jour par trader."}
+      {
+        "call": {
+          "name": "find_widgets",
+          "args": {
+            "query": ""
+          }
+        }
+      },
+      {
+        "call": {
+          "name": "update_widgets",
+          "args": {
+            "ids": [
+              "w-1"
+            ],
+            "ops": [
+              {
+                "op": "replace",
+                "path": "/display",
+                "value": "chart"
+              },
+              {
+                "op": "replace",
+                "path": "/wizard/groupBy",
+                "value": [
+                  "trader"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "text": "Le widget est maintenant un graphique du PnL jour par trader."
+      }
     ]
   },
   {
     "when": "^ajoute le pnl ytd par desk.*retire les widgets mtd",
     "steps": [
-      {"call": {"name": "search_library", "args": {"query": "YTD par desk"}}},
-      {"call": {"name": "add_widget", "args": {"ref": "pnl-ytd-desk"}}},
-      {"call": {"name": "find_widgets", "args": {"query": "MTD"}}},
-      {"call": {"name": "remove_widgets", "args": {"ids": ["w-2", "w-5", "w-8"]}}},
-      {"text": "J'ai ajouté « PnL YTD par desk » depuis la bibliothèque et retiré les 3 widgets MTD. Un clic sur « Annuler l'action de l'agent » remet tout."}
+      {
+        "call": {
+          "name": "search_library",
+          "args": {
+            "query": "YTD par desk"
+          }
+        }
+      },
+      {
+        "call": {
+          "name": "add_widget",
+          "args": {
+            "ref": "pnl-ytd-desk"
+          }
+        }
+      },
+      {
+        "call": {
+          "name": "find_widgets",
+          "args": {
+            "query": "MTD"
+          }
+        }
+      },
+      {
+        "call": {
+          "name": "remove_widgets",
+          "args": {
+            "ids": [
+              "w-2",
+              "w-5",
+              "w-8"
+            ]
+          }
+        }
+      },
+      {
+        "text": "J'ai ajouté « PnL YTD par desk » depuis la bibliothèque et retiré les 3 widgets MTD. Un clic sur « Annuler l'action de l'agent » remet tout."
+      }
     ]
   },
   {
     "when": "^cr[ée]e un graphique en barres du pnl jour par book, equity cash",
     "steps": [
-      {"call": {"name": "add_widget", "args": {"wizard": {"type": "chart", "measures": ["pnl_daily"], "groupBy": ["book"], "filters": {"desk": ["Equity Cash"]}, "chartType": "bar"}}}},
-      {"text": "Graphique en barres du PnL jour par book (Equity Cash) ajouté en bas du cockpit."}
+      {
+        "call": {
+          "name": "add_widget",
+          "args": {
+            "wizard": {
+              "type": "chart",
+              "measures": [
+                "pnl_daily"
+              ],
+              "groupBy": [
+                "book"
+              ],
+              "filters": {
+                "desk": [
+                  "Equity Cash"
+                ]
+              },
+              "chartType": "bar"
+            }
+          }
+        }
+      },
+      {
+        "text": "Graphique en barres du PnL jour par book (Equity Cash) ajouté en bas du cockpit."
+      }
     ]
   },
   {
     "when": "tooltips?.*desk.*k€",
     "steps": [
-      {"call": {"name": "find_widgets", "args": {"query": "PnL jour par"}}},
-      {"call": {"name": "update_widgets", "args": {"ids": ["w-1", "w-4"], "ops": [
-        {"op": "add", "path": "/presentation/tooltip", "value": {"lines": [{"field": "desk"}, {"field": "pnl_daily", "format": "keur"}]}},
-        {"op": "add", "path": "/presentation/yAxis", "value": {"min": 0}}
-      ]}}},
-      {"text": "Tooltips (desk, PnL en k€) et axe Y à partir de 0 appliqués aux graphiques PnL jour par desk et par book."}
+      {
+        "call": {
+          "name": "find_widgets",
+          "args": {
+            "query": "PnL jour par"
+          }
+        }
+      },
+      {
+        "call": {
+          "name": "update_widgets",
+          "args": {
+            "ids": [
+              "w-1",
+              "w-4"
+            ],
+            "ops": [
+              {
+                "op": "add",
+                "path": "/presentation/tooltip",
+                "value": {
+                  "lines": [
+                    {
+                      "field": "desk"
+                    },
+                    {
+                      "field": "pnl_daily",
+                      "format": "keur"
+                    }
+                  ]
+                }
+              },
+              {
+                "op": "add",
+                "path": "/presentation/yAxis",
+                "value": {
+                  "min": 0
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "text": "Tooltips (desk, PnL en k€) et axe Y à partir de 0 appliqués aux graphiques PnL jour par desk et par book."
+      }
     ]
   },
   {
     "when": "^enregistre le layout sous [«“\"]\\s*(?P<name>[^»”\"]+?)\\s*[»”\"]",
     "steps": [
-      {"call": {"name": "save_layout", "args": {"name": "{name}"}}},
-      {"text": "Version « {name} » enregistrée."}
+      {
+        "call": {
+          "name": "save_layout",
+          "args": {
+            "name": "{name}"
+          }
+        }
+      },
+      {
+        "text": "Version « {name} » enregistrée."
+      }
     ]
   },
   {
     "when": "^ouvre le cockpit (?P<id>[\\w-]+)",
     "steps": [
-      {"call": {"name": "open_page", "args": {"kind": "cockpit", "id": "{id}"}}},
-      {"text": "J'ouvre le cockpit {id}."}
+      {
+        "call": {
+          "name": "open_page",
+          "args": {
+            "kind": "cockpit",
+            "id": "{id}"
+          }
+        }
+      },
+      {
+        "text": "J'ouvre le cockpit {id}."
+      }
     ]
   },
   {
     "when": "^exporte ce tableau",
     "steps": [
-      {"call": {"name": "export_csv", "args": {"id": "w-1"}}},
-      {"text": "Export CSV lancé avec les filtres et colonnes visibles."}
+      {
+        "call": {
+          "name": "export_csv",
+          "args": {
+            "id": "w-1"
+          }
+        }
+      },
+      {
+        "text": "Export CSV lancé avec les filtres et colonnes visibles."
+      }
     ]
   },
   {
     "when": "^combien fait le pnl (jour )?par desk",
     "steps": [
-      {"call": {"name": "get_totals", "args": {"id": "w-1"}}},
-      {"text": "Le PnL jour par desk fait {totaux.pnl_daily:,.0f} EUR le {séance}."}
+      {
+        "call": {
+          "name": "get_totals",
+          "args": {
+            "id": "w-1"
+          }
+        }
+      },
+      {
+        "text": "Le PnL jour par desk fait {totaux.pnl_daily:,.0f} EUR le {séance}."
+      }
     ]
   },
   {
     "when": "^pr[ée]pare un widget",
     "steps": [
-      {"call": {"name": "open_widget_wizard", "args": {"wizard": {"type": "chart", "measures": ["pnl_mtd"], "groupBy": ["trader"], "filters": {}}}}},
-      {"text": "Le wizard est ouvert et pré-rempli : vérifiez et terminez la création."}
+      {
+        "call": {
+          "name": "open_widget_wizard",
+          "args": {
+            "wizard": {
+              "type": "chart",
+              "measures": [
+                "pnl_mtd"
+              ],
+              "groupBy": [
+                "trader"
+              ],
+              "filters": {}
+            }
+          }
+        }
+      },
+      {
+        "text": "Le wizard est ouvert et pré-rempli : vérifiez et terminez la création."
+      }
     ]
   }
 ]

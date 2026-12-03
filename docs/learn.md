@@ -191,3 +191,21 @@ npx playwright test -c apps/web/e2e/playwright.config.ts chat.spec.ts   # les sc
 > les passerait au LLM sans les exécuter et finirait le run sur l'appel ; le navigateur exécuterait l'outil, ajouterait
 > un message `role: "tool"` avec le résultat (« version 4 enregistrée », « export impossible ») et relancerait un run.
 > On y gagne un résultat réel pour le LLM ; on y perd la simplicité (deux runs par action, état à resynchroniser).
+
+## 6 · Rejouer, enregistrer
+
+Par défaut, seul le modèle est rejoué (`LLM_MODE=replay`) : protocoles, calcul, navigateur tournent vraiment.
+`apps/orchestrator/cassettes/ui_agent.json` contient d'abord les tours enregistrés avec le vrai modèle (le texte
+exact de l'utilisateur, contexte compris), puis des tours écrits à la main (regex) qui servent de repli.
+
+Pour réenregistrer, une seule passe, sur les scénarios du chat (règle de budget d'`AGENTS.md`) :
+
+```bash
+LLM_MODE=record LLM_MODEL=deepseek-flash LLM_BASE_URL=https://api.deepseek.com LLM_API_KEY=… \
+  npx playwright test -c apps/web/e2e/playwright.config.ts chat.spec.ts
+```
+
+Les prompts enregistrés sont ainsi exactement ceux que le replay rejoue. Ce que le vrai modèle a montré lors de la
+passe du 03/12/2026 (coût inférieur à 0,01 USD) : il appelle souvent `find_widgets` ou `search_library` en
+parallèle avant d'agir, donne un titre aux widgets qu'il crée, et écrit « 195,0 EUR » là où la cassette manuelle
+écrivait « 195 EUR » : les tests vérifient l'intention (les deltas, le chiffre), pas la formulation.
