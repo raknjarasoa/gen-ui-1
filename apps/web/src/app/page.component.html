@@ -8,6 +8,9 @@
       </span>
     </div>
     <div class="actions">
+      @if (store.agentUndo()?.page === d.page.id) {
+        <button type="button" class="btn undo" (click)="store.undoAgent()">Annuler l’action de l’agent</button>
+      }
       @if (d.page.kind === 'cockpit') {
         <app-library />
         <button type="button" class="btn" (click)="store.wizard.set({})">Créer un widget</button>
@@ -29,6 +32,8 @@
     <input #name id="version-name" required placeholder="ex. clôture" autocomplete="off" />
     <button type="submit" class="btn primary">Enregistrer la version</button>
   </form>
+
+  <app-explain />
 
   <section class="widgets" [class.single]="d.page.kind === 'vue'" aria-label="Widgets">
     @for (id of d.order; track id) {

@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, Injectable, computed, input, output, signal } from '@angular/core';
 import { DatePipe, JsonPipe } from '@angular/common';
 
-/** One raw protocol event as received by the browser (AG-UI event, A2UI message, outbound action...). */
+/** One raw protocol event as received by the browser (AG-UI event, applied STATE_DELTA, browser action...). */
 export interface InspectedEvent {
   at: number;
   runId: string;
-  channel: 'ag-ui' | 'a2ui' | 'action' | 'error';
+  channel: 'ag-ui' | 'state' | 'action' | 'error';
   type: string;
   summary: string;
   payload: unknown;
@@ -56,7 +56,10 @@ export class InspectorService {
           </details>
         </li>
       } @empty {
-        <li class="empty">Posez une question : chaque événement AG-UI, message A2UI et action apparaîtra ici.</li>
+        <li class="empty">
+          Posez une question : chaque événement AG-UI, chaque STATE_DELTA appliqué ou refusé et chaque action du
+          navigateur apparaîtra ici.
+        </li>
       }
     </ol>
   `,
@@ -65,7 +68,7 @@ export class InspectorPanelComponent {
   readonly events = input.required<InspectedEvent[]>();
   readonly close = output<void>();
   readonly clear = output<void>();
-  protected readonly channels = ['tous', 'ag-ui', 'a2ui', 'action', 'error'] as const;
+  protected readonly channels = ['tous', 'ag-ui', 'state', 'action', 'error'] as const;
   protected readonly channel = signal<(typeof this.channels)[number]>('tous');
   protected readonly shown = computed(() =>
     [...this.events()].reverse().filter((e) => this.channel() === 'tous' || e.channel === this.channel()),

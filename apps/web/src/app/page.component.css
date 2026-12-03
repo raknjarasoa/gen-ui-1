@@ -1,5 +1,6 @@
 :host {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* a wide chart must not widen the page under the side panes */
   align-content: start;
   gap: 16px;
 }
@@ -55,6 +56,12 @@ h2 {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.btn.undo {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .versions select {

@@ -1,7 +1,7 @@
 /**
  * A page of the app: a Vue (one widget) or a Cockpit (many), routed as /vue/:id and /cockpit/:id.
- * Opens the page in the LayoutStore; its toolbar saves a layout version, goes back to an older one and adds
- * widgets (library, wizard). Each widget reads the store itself.
+ * Opens the page in the LayoutStore; its toolbar saves a layout version, goes back to an older one, adds widgets
+ * (library, wizard) and undoes the agent's last action. Each widget reads the store itself.
  */
 import {
   ChangeDetectionStrategy,
@@ -15,6 +15,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { ExplainComponent } from './explain.component';
 import { LayoutStore } from './layout.store';
 import { LibraryComponent } from './library.component';
 import { WidgetComponent } from './widget.component';
@@ -23,7 +24,7 @@ import { WizardComponent } from './wizard.component';
 @Component({
   selector: 'app-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LibraryComponent, WidgetComponent, WizardComponent],
+  imports: [ExplainComponent, LibraryComponent, WidgetComponent, WizardComponent],
   templateUrl: './page.component.html',
   styleUrl: './page.component.css',
 })

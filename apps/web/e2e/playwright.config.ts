@@ -19,6 +19,7 @@ const web = join(__dirname, '..');
 export default defineConfig({
   testDir: '.',
   timeout: 60_000,
+  workers: 1, // one shared app-api: a version saved by one test is the page another test opens
   use: { baseURL: 'http://localhost:4300', channel: 'chrome', trace: 'retain-on-failure' },
   webServer: [
     { command: 'uv run python -m app_api.main', cwd: root, port: 8303, env },

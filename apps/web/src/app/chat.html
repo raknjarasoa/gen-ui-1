@@ -13,8 +13,9 @@
   } @empty {
     <li class="intro">
       <p>
-        Posez une question sur le PnL. L’agent répond avec une <strong>interface</strong> construite à partir du
-        catalogue de composants.
+        Demandez à l’agent de modifier la page : il agit <strong>comme vous</strong>, par les mêmes boutons, et «
+        Annuler l’action de l’agent » remet tout en un clic. Une modification faite à la main pendant qu’il travaille
+        gagne toujours.
       </p>
     </li>
   }
@@ -24,7 +25,7 @@
 </ol>
 
 <div class="suggestions" role="group" aria-label="Suggestions">
-  @for (s of suggestions; track s) {
+  @for (s of suggestions(); track s) {
     <button type="button" class="chip" [disabled]="agent.running()" (click)="submit(s)">{{ s }}</button>
   }
   @if (store.selection().length) {
@@ -45,7 +46,7 @@
   <textarea
     id="prompt"
     rows="2"
-    placeholder="Ex. PnL du book EQD-PAR-03 par trader"
+    placeholder="Ex. passe en graphique, par trader"
     [value]="draft()"
     (input)="draft.set($any($event.target).value)"
     (keydown)="onKey($event)"

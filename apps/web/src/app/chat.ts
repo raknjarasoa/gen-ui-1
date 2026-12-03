@@ -1,15 +1,34 @@
-import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { AgentService } from './agent.service';
 import { LayoutStore } from './layout.store';
 
-const SUGGESTIONS = [
-  'PnL d’hier par desk',
-  'Groupe par trader et ajoute le MTD',
-  'Tableau seul',
-  'Ajoute un graphique',
-  'Pourquoi EQD-PAR-03 perd 2 M ?',
-  'Exporte en CSV',
-];
+/** The demo scenarios (docs/plan-v5.html, section 1), by page: each one has a replay answer in the cassette. */
+const SUGGESTIONS = {
+  vue: [
+    'passe en graphique, par trader',
+    'combien fait le PnL jour par desk ?',
+    'exporte ce tableau',
+    'enregistre le layout sous « clôture »',
+    'ouvre le cockpit eqd',
+  ],
+  cockpit: [
+    'ajoute le PnL YTD par desk depuis la bibliothèque et retire les widgets MTD',
+    'crée un graphique en barres du PnL jour par book, Equity Cash seulement',
+    'dans les tooltips, montre le desk et le PnL en k€ ; axe Y à partir de 0',
+    'pourquoi EQD-PAR-03 perd 2 M ?',
+    'prépare un widget du PnL MTD par trader, je finirai',
+    'ouvre le cockpit stress',
+  ],
+};
 
 @Component({
   selector: 'app-chat',
@@ -20,7 +39,7 @@ const SUGGESTIONS = [
 export class Chat {
   protected readonly agent = inject(AgentService);
   protected readonly store = inject(LayoutStore);
-  protected readonly suggestions = SUGGESTIONS;
+  protected readonly suggestions = computed(() => SUGGESTIONS[this.store.draft()?.page.kind ?? 'vue']);
   protected readonly draft = signal('');
   private readonly log = viewChild.required<ElementRef<HTMLElement>>('log');
 

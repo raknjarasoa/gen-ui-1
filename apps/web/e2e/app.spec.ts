@@ -26,13 +26,19 @@ test('Vue : bascule, drill, enregistrer puis revenir', async ({ page }) => {
   await page.getByLabel('Version du layout').selectOption({ label: 'v1 · initiale' });
   await expect(widget(page, 'PnL jour par desk').locator('.ag-row', { hasText: 'Total' })).toContainText(/195\s€/);
   await expect(state(page)).toHaveText('Version 1');
+
+  // Going back is saved as the latest version, which the next visit opens (and the other tests expect).
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await page.getByLabel('Nom de la version').fill('retour à l’initiale');
+  await page.getByRole('button', { name: 'Enregistrer la version' }).click();
+  await expect(state(page)).toHaveText('Version 3');
 });
 
 test('Cockpit : bibliothèque, wizard de création puis de modification, retrait', async ({ page }) => {
   await page.goto('/cockpit/eqd');
   await expect(page.locator('app-widget')).toHaveCount(10);
 
-  await page.getByRole('button', { name: 'Bibliothèque' }).click();
+  await page.getByRole('button', { name: 'Bibliothèque', exact: true }).click();
   await page.getByRole('button', { name: 'Ajouter PnL YTD par desk' }).click();
   await expect(page.locator('app-widget').last().getByRole('heading')).toHaveText('PnL YTD par desk');
 

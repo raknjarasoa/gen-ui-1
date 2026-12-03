@@ -12,7 +12,7 @@ Plan complet : [plan-v5.html](plan-v5.html).
 | 2 | `libs/contracts/src/contracts/agent_state.py` | ce que l'agent voit : `AgentState`, `WidgetState`, `rev` |
 | 3 | `libs/web-widgets/src/wizard.ts` | intention ⇄ config sauvegardée : `configFromWizard`, `wizardFromConfig` |
 | 4 | `apps/web/src/app/layout.store.ts` | un seul point d'entrée pour modifier la page, `rev`, brouillon, versions |
-| 5 | (étape 5) `apps/web/src/app/agent.service.ts` | AG-UI côté navigateur |
+| 5 | `apps/web/src/app/agent.service.ts` | AG-UI côté navigateur : projection, deltas, outils C |
 | 6 | `apps/orchestrator/src/orchestrator/main.py` | AG-UI côté serveur : `RunAgentInput.state` reçu, `STATE_DELTA` émis |
 | 7 | `apps/orchestrator/src/orchestrator/agent.py` (+ `browser_tools.py`) | la consigne et les 12 outils |
 | 8 | `apps/orchestrator/src/orchestrator/agent_state.py` | patch, validation, `STATE_DELTA` |
@@ -148,3 +148,46 @@ Les noms des lignes sélectionnées ne vont ni au LLM, ni dans un `STATE_DELTA`,
 uv run pytest apps/orchestrator   # test_tools.py : chaque outil sur l'exemple partagé, refus compris
 uv run pytest tests               # services réels, replay : question → STATE_DELTA attendus, sentinelle
 ```
+
+## 5 · Le navigateur pilotable
+
+`agent.service.ts` envoie chaque message avec l'état de la page : `store.startAgentRun()` projette le
+LayoutStore en `AgentState` (chaque widget passe par `wizardFromConfig`, la même fonction que le wizard).
+Un nouveau run oublie l'annulation et les conflits du précédent : les conflits sont dits **une fois** à l'agent.
+
+Les événements reçus :
+
+| Événement | Où | Effet |
+|---|---|---|
+| `STATE_DELTA` | `onStateDeltaEvent` → `store.applyAgent(delta, page)` | appliqué ou refusé (conflit) ; la propagation s'arrête |
+| `TOOL_CALL_RESULT` d'un outil C sans `erreur` | `browserTool` | naviguer, ouvrir le wizard, `store.save`, export CSV |
+| `TEXT_MESSAGE_*` | chat | la réponse |
+
+`@ag-ui/client` 1.0.5 tient sa propre copie de l'état et se contente d'un avertissement quand un patch échoue.
+Ici le LayoutStore **est** l'état : le subscriber renvoie `{ stopPropagation: true }` et la copie du client
+n'est pas utilisée.
+
+`store.applyAgent` applique le patch (`fast-json-patch`) à la projection, puis repasse chaque widget modifié par
+`configFromWizard` : un widget changé par l'agent est identique à un widget changé à la main. Si `test rev` échoue,
+l'utilisateur a modifié ce widget pendant le run : le delta est ignoré, le widget noté dans `conflicts`, le chat le
+dit. Un delta d'un run lancé sur une autre page est ignoré.
+
+« Annuler l'action de l'agent » : à chaque delta appliqué, le store garde l'état d'avant de chaque widget touché
+(ou son absence) ; un clic les restaure tous, d'un coup. C'est une modification manuelle (nouveau `rev`).
+
+L'explication (`add /explain`) s'affiche en waterfall au-dessus de la page (`explain.component.ts`).
+
+L'inspecteur montre trois canaux : `ag-ui` (chaque événement), `state` (chaque delta, appliqué ou refusé),
+`action` (chaque outil C exécuté par le navigateur).
+
+```bash
+npx vitest run --config apps/web/vitest.config.ts    # store : delta, conflit, ajout, suppression, annulation
+npx playwright test -c apps/web/e2e/playwright.config.ts chat.spec.ts   # les scénarios du chat, en replay
+```
+
+> **Les « vrais » outils front AG-UI (non implémentés).** Ici, un outil C est déclaré côté serveur, vérifié, puis
+> exécuté par le navigateur quand il voit passer son résultat ; le LLM n'apprend jamais s'il a réussi. Avec les outils
+> front du protocole, le navigateur déclarerait `open_page`, `save_layout`… dans `RunAgentInput.tools` ; le serveur
+> les passerait au LLM sans les exécuter et finirait le run sur l'appel ; le navigateur exécuterait l'outil, ajouterait
+> un message `role: "tool"` avec le résultat (« version 4 enregistrée », « export impossible ») et relancerait un run.
+> On y gagne un résultat réel pour le LLM ; on y perd la simplicité (deux runs par action, état à resynchroniser).

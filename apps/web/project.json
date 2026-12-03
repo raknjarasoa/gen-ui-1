@@ -32,7 +32,7 @@
       "command": "playwright test -c apps/web/e2e/playwright.config.ts"
     },
     "test": {
-      "command": "vitest run --root apps/web/src && tsc --noEmit -p apps/web/tsconfig.spec.json"
+      "command": "vitest run --config apps/web/vitest.config.ts && tsc --noEmit -p apps/web/tsconfig.spec.json"
     }
   }
 }

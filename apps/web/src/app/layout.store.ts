@@ -1,10 +1,21 @@
 /**
  * The page's state (a Vue or a Cockpit) and the ONLY way to change it: a click, the wizard, a drill and the agent
- * all go through here. Read by page, widget, wizard and library components; projected for the agent by
- * agent.service.ts. Unsaved changes live in this browser session; app-api keeps the saved layout versions.
+ * all go through here. Read by page, widget, wizard and library components; agent.service.ts sends its projection
+ * (an AgentState) and hands it the agent's STATE_DELTA events. app-api keeps the saved layout versions.
  */
 import { Injectable, signal } from '@angular/core';
-import type { Line, WidgetConfig, WizardModel } from '@genui/web-widgets';
+import {
+  configFromWizard,
+  keepTitle,
+  wizardFromConfig,
+  type AgentState,
+  type Explain,
+  type Line,
+  type WidgetConfig,
+  type WidgetState,
+  type WizardModel,
+} from '@genui/web-widgets';
+import { applyPatch, type Operation } from 'fast-json-patch';
 import { api } from './api';
 
 export interface Version {
@@ -30,6 +41,22 @@ export interface Draft {
   order: string[];
   dirty: boolean;
 }
+/** What "Annuler l'action de l'agent" restores: each widget the last run touched, as it was (null: absent). */
+export interface AgentUndo {
+  page: string;
+  order: string[];
+  widgets: Record<string, Widget | null>;
+}
+
+/** A widget as the agent sees it. */
+function widgetState({ config, rev }: Widget): WidgetState {
+  return {
+    rev,
+    display: config.visual.display,
+    wizard: wizardFromConfig(config),
+    presentation: config.visual.presentation,
+  };
+}
 
 @Injectable({ providedIn: 'root' })
 export class LayoutStore {
@@ -38,6 +65,13 @@ export class LayoutStore {
   readonly selection = signal<Line[]>([]);
   /** The wizard to show: a widget to modify (id), or a pre-filled model (from the agent). */
   readonly wizard = signal<{ id?: string; model?: WizardModel } | null>(null);
+  /** PnL explain factors written by the agent, drawn as a waterfall. */
+  readonly explain = signal<Explain | null>(null);
+  /** Widgets the user edited while the agent was changing them: left as they are, and told to the agent. */
+  readonly conflicts = signal<string[]>([]);
+  readonly agentUndo = signal<AgentUndo | null>(null);
+  /** The CSV export of each grid on screen: the agent's export_csv runs the same code as the button. */
+  readonly exporters = new Map<string, () => void>();
   /** Drafts of the pages visited in this session: navigating away keeps unsaved changes, a reload loses them. */
   private readonly drafts = new Map<string, Draft>();
   // Only grows, and every manual change takes a new number: a delta prepared before it fails its `test rev`.
@@ -83,6 +117,64 @@ export class LayoutStore {
   /** Back to a saved version: the draft is replaced, unsaved changes are dropped. */
   async revert(version: number): Promise<void> {
     this.set(await this.load(this.draft()!.page.id, version));
+  }
+
+  /** The AgentState sent with a new message. A new run forgets the previous one's undo and conflicts. */
+  startAgentRun(): AgentState {
+    const d = this.draft()!;
+    const widgets = Object.fromEntries(Object.entries(d.widgets).map(([id, w]) => [id, widgetState(w)]));
+    const page = { kind: d.page.kind, id: d.page.id, version: d.version, dirty: d.dirty };
+    const state = { page, widgets, order: d.order, selection: this.selection(), conflicts: this.conflicts() };
+    this.conflicts.set([]);
+    this.agentUndo.set(null);
+    return { ...state, explain: this.explain() };
+  }
+
+  /** One STATE_DELTA from the agent. A failed `test rev` means the user edited that widget meanwhile: the user
+   * wins, the delta is dropped and the widget noted in `conflicts`. Agent changes keep rev: they are not manual. */
+  applyAgent(delta: Operation[], pageId: string): boolean {
+    const d = this.draft();
+    if (d?.page.id !== pageId) return false; // the user left the page during the run
+    const before = Object.fromEntries(Object.entries(d.widgets).map(([id, w]) => [id, widgetState(w)]));
+    let after: { widgets: Record<string, WidgetState>; order: string[]; explain?: Explain | null };
+    try {
+      after = applyPatch({ widgets: before, order: d.order, explain: this.explain() }, delta, false, false).newDocument;
+    } catch {
+      this.conflicts.update((c) => [...c, delta[0].path.split('/')[2]]);
+      return false;
+    }
+    this.explain.set(after.explain ?? null);
+    const undo = this.agentUndo() ?? { page: pageId, order: d.order, widgets: {} };
+    const widgets: Record<string, Widget> = {};
+    for (const id of new Set([...Object.keys(before), ...Object.keys(after.widgets)])) {
+      const [old, next] = [d.widgets[id], after.widgets[id]];
+      if (old && next && JSON.stringify(before[id]) === JSON.stringify(next)) widgets[id] = old;
+      else if (!(id in undo.widgets)) undo.widgets[id] = old ?? null;
+      if (!next || widgets[id]) continue;
+      const wizard = old ? keepTitle(wizardFromConfig(old.config), next.wizard) : next.wizard;
+      widgets[id] = { config: { id, ...configFromWizard(wizard, next.presentation, next.display) }, rev: next.rev };
+    }
+    if (Object.keys(undo.widgets).length) {
+      this.agentUndo.set({ ...undo });
+      this.set({ ...d, widgets, order: after.order, dirty: true });
+    }
+    return true;
+  }
+
+  /** "Annuler l'action de l'agent": every widget the last run touched comes back at once, a manual change. */
+  undoAgent(): void {
+    const undo = this.agentUndo();
+    const d = this.draft();
+    if (!undo || d?.page.id !== undo.page) return;
+    const widgets = { ...d.widgets };
+    for (const [id, old] of Object.entries(undo.widgets)) {
+      if (old) widgets[id] = { config: old.config, rev: ++this.lastRev };
+      else delete widgets[id];
+    }
+    const kept = undo.order.filter((id) => id in widgets); // widgets added by hand since then stay, at the end
+    const order = [...kept, ...d.order.filter((id) => id in widgets && !kept.includes(id))];
+    this.agentUndo.set(null);
+    this.set({ ...d, widgets, order, dirty: true });
   }
 
   private async load(id: string, version?: number): Promise<Draft> {

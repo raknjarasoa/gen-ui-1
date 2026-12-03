@@ -108,6 +108,12 @@ export class WidgetComponent {
       resize.observe(host.nativeElement);
       onCleanup(() => (resize.disconnect(), chart.destroy()));
     });
+    effect((onCleanup) => {
+      const id = this.id();
+      if (!this.grid() || this.config()?.visual.display !== 'grid') return;
+      this.store.exporters.set(id, () => this.exportCsv()); // the agent's export_csv: same code as the button
+      onCleanup(() => this.store.exporters.delete(id));
+    });
     effect(() => {
       const view = this.view();
       const grid = this.grid();

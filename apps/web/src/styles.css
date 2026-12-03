@@ -321,7 +321,7 @@ inspector-panel {
   background: var(--surface-2);
 }
 
-.events .channel.a2ui {
+.events .channel.state {
   color: var(--accent);
 }
 
