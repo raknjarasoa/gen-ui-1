@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan v5 - Pilotage</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --font: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    --bg: #f4f6f8; --surface: #ffffff; --surface-2: #eef1f4; --border: #dde2e8;
+    --text: #17202a; --text-muted: #5b6875; --accent: #0d7a6b; --accent-soft: rgb(13 122 107 / 0.14); --on-accent: #ffffff;
+    --neg: #c0362c; --neg-soft: rgb(192 54 44 / 0.10); --warn: #9a6700; --warn-soft: rgb(154 103 0 / 0.12);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1418; --surface: #161d23; --surface-2: #1f2830; --border: #2c3741;
+      --text: #e6ebef; --text-muted: #94a2ae; --accent: #3cc1ab; --accent-soft: rgb(60 193 171 / 0.18); --on-accent: #06201b;
+      --neg: #ff7a6e; --neg-soft: rgb(255 122 110 / 0.12); --warn: #e3b341; --warn-soft: rgb(227 179 65 / 0.14);
+    }
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  :where(.grid2, .grid3, .app, .flow, .wiz) > * { min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 var(--font); }
+  main { max-width: 1120px; margin: 0 auto; padding: 40px 16px 64px; }
+  h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  h2 { font-size: 20px; margin: 52px 0 6px; }
+  h3 { font-size: 15px; margin: 0 0 8px; }
+  p { margin: 0 0 12px; }
+  .lead { color: var(--text-muted); max-width: 72ch; }
+  .muted { color: var(--text-muted); font-size: 14px; }
+  .kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-weight: 600; }
+  code, pre { font-family: var(--mono); font-size: 12.5px; }
+  code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  pre { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-x: auto; margin: 8px 0 0; line-height: 1.45; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+  .grid2 { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 16px; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+  .b-on { background: var(--accent-soft); color: var(--accent); }
+  .b-wait { background: var(--warn-soft); color: var(--warn); }
+  .b-off { background: var(--surface-2); color: var(--text-muted); }
+  .b-del { background: var(--neg-soft); color: var(--neg); }
+  .status { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .rec { border: 2px solid var(--accent); }
+  .answer { background: var(--accent-soft); border-color: var(--accent); }
+  .answer p:last-child { margin: 0; }
+  .big { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+  ul.plain { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }
+  ul.plain li { margin: 4px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--text-muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+  .scroll { overflow-x: auto; }
+
+  /* App mockups, same tokens as apps/web */
+  .app { display: grid; grid-template-columns: minmax(0, 1fr) 280px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--bg); margin-top: 16px; min-height: 320px; }
+  .app-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--border); font-weight: 600; font-size: 14px; }
+  .app-top .crumb { color: var(--text-muted); font-weight: 400; }
+  .app-top .undo { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--accent); border: 1px solid var(--accent); border-radius: 6px; padding: 4px 10px; }
+  .canvas { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .chat { background: var(--surface); border-left: 1px solid var(--border); padding: 12px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+  .bubble { padding: 8px 10px; border-radius: 10px; max-width: 92%; }
+  .bubble.me { align-self: flex-end; background: var(--accent); color: var(--on-accent); }
+  .bubble.bot { background: var(--surface-2); }
+  .bubble.tool { font-family: var(--mono); font-size: 12px; color: var(--text-muted); background: transparent; border: 1px dashed var(--border); }
+  .chat .input { margin-top: auto; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; color: var(--text-muted); }
+  .widget { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  .widget.changed { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .w-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; font-size: 13px; margin-bottom: 8px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; font-size: 12px; font-weight: 500; }
+  .seg span { padding: 4px 10px; color: var(--text-muted); }
+  .seg span.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .mini { width: 100%; font-size: 12px; }
+  .mini td { padding: 4px 6px; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .neg { color: var(--neg); }
+  .cockpit { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .tag { font-size: 12px; font-weight: 600; color: var(--accent); }
+  .bars { max-height: 190px; }
+  .bars rect { fill: var(--accent); }
+  .bars rect.n { fill: var(--neg); }
+  .bars line { stroke: var(--border); }
+
+  /* Flow steps */
+  .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 16px; counter-reset: s; }
+  .step { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 14px; counter-increment: s; }
+  .step::before { content: counter(s); display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 12px; margin-bottom: 6px; }
+  .step b { display: block; margin-bottom: 2px; }
+  .step.lose { border-color: var(--neg); }
+  .step.lose::before { background: var(--neg-soft); color: var(--neg); }
+
+  /* Wizard */
+  .wiz { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .wiz > div { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: var(--surface-2); font-size: 14px; }
+  .wiz .n { font-size: 12px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .05em; }
+
+  /* SVG */
+  svg { display: block; width: 100%; height: auto; }
+  .box { fill: var(--surface); stroke: var(--border); stroke-width: 1.5; }
+  .box.hl { stroke: var(--accent); stroke-width: 2; fill: var(--accent-soft); }
+  .box.ghost { fill: none; stroke-dasharray: 6 5; }
+  .fillsoft { fill: var(--surface-2); }
+  .fillacc { fill: var(--accent); }
+  .lbl { fill: var(--text); font: 600 14px var(--font); }
+  .sub { fill: var(--text-muted); font: 13px var(--font); }
+  .edge { stroke: var(--accent); stroke-width: 2; fill: none; }
+  .elbl { fill: var(--accent); font: 600 13px var(--font); }
+  .arrow { fill: var(--accent); }
+
+  /* Questions */
+  form.q { display: flex; flex-direction: column; gap: 6px; }
+  form.q textarea { font: 13px var(--mono); padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); resize: vertical; }
+  form.q button { align-self: flex-start; margin-top: 4px; font: 600 13px var(--font); padding: 6px 12px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); cursor: pointer; }
+  form.q label { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; padding: 6px 8px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; }
+  form.q label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  form.q input[type=radio] { accent-color: var(--accent); margin-top: 3px; }
+  form.q .sent { font-size: 12px; color: var(--accent); }
+
+  @media (max-width: 720px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+    .chat { border-left: 0; border-top: 1px solid var(--border); }
+    .grid2, .wiz { grid-template-columns: minmax(0, 1fr); }
+  }
+  .phase { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; padding: 18px 0; border-bottom: 1px solid var(--border); }
+  .phase:last-child { border-bottom: 0; }
+  .phase .num { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .phase h3 { margin-bottom: 4px; }
+  .files { overflow-wrap: anywhere; font-family: var(--mono); font-size: 12.5px; color: var(--text-muted); margin-top: 6px; }
+  .check { font-size: 13px; margin-top: 6px; }
+  .check b { color: var(--accent); }
+  ol.rules { margin: 0; padding-left: 22px; font-size: 14px; }
+  ol.rules li { margin: 6px 0; }
+  .tree { font-family: var(--mono); font-size: 12.5px; line-height: 1.6; }
+  .tree td { padding: 5px 10px; }
+  .tree .dir { color: var(--accent); font-weight: 600; }
+  .del { color: var(--neg); text-decoration: line-through; }
+  .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+  .toc { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; margin-top: 14px; }
+  .toc a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">generative-ui · plan v5</div>
+  <h1>Piloter une application existante depuis le chat</h1>
+  <p class="lead">Plan complet, à relire avant toute ligne de code. Il remplace la partie interface du plan v4 : A2UI disparaît,
+    l'agent modifie l'état d'une application qui possède ses vues, ses cockpits, son wizard et ses versions de layout.
+    Décisions prises : <code>.lavish/architecture/</code>. Rien n'est implémenté.</p>
+  <nav class="toc" aria-label="Sommaire">
+    <a href="#regles">0 · Règles de lisibilité</a><a href="#scenarios">1 · Scénarios</a><a href="#archi">2 · Architecture</a>
+    <a href="#contrats">3 · Contrats</a><a href="#protocole">4 · Protocole</a><a href="#outils">5 · Outils</a><a href="#flux">6 · Flux</a>
+    <a href="#fichiers">7 · Fichiers</a><a href="#etapes">8 · Étapes</a><a href="#tests">9 · Tests</a><a href="#docs">10 · Docs</a>
+    <a href="#transpo">11 · Transposer chez vous</a><a href="#choix">12 · Choix et hors périmètre</a>
+  </nav>
+
+  <!-- 0 -->
+  <h2 id="regles">0 · Règles de lisibilité (prioritaires sur tout le reste)</h2>
+  <div class="card rec">
+    <p class="muted">Le code sert à apprendre l'UI agentique en le relisant en entier. Chaque règle tranche un arbitrage en faveur de la lecture.</p>
+    <ol class="rules">
+      <li><b>Un fichier = un concept</b>, nommé comme dans le protocole : <code>agent_state.py</code>, <code>layout.store.ts</code>, <code>wizard.ts</code>.</li>
+      <li><b>Fichiers courts</b> : cible 120 lignes, plafond 200 (tests à part). Au-delà, on coupe par concept, pas par technique.</li>
+      <li><b>Pas d'abstraction sans deux usages réels</b> : pas de classe de base, de helper générique, de registre, d'option de config « pour plus tard ».</li>
+      <li><b>En-tête de 2-3 lignes</b> dans chaque fichier : son rôle dans le flux et qui l'appelle.</li>
+      <li><b>Commentaires = le pourquoi</b>. Le quoi se lit dans le code.</li>
+      <li><b>Mêmes noms en Python et en TypeScript</b> : <code>WizardModel</code>, <code>Presentation</code>, <code>AgentState</code>, <code>rev</code>.</li>
+      <li><b>Tout échange est visible</b> : logs <code>&lt;protocole&gt;.&lt;action&gt;</code> avec <code>trace_id</code>, et l'inspecteur dans le navigateur.</li>
+      <li><b>On supprime ce qui ne sert plus</b> (A2UI, ViewSpec, KPI) au lieu de le garder « au cas où ».</li>
+      <li><b>Un parcours de lecture</b> (<code>docs/learn.md</code>) : ~15 fichiers dans l'ordre d'une requête, tenu à jour à chaque étape.</li>
+      <li><b>Les noms disent le protocole</b> : une fonction qui émet un <code>STATE_DELTA</code> s'appelle comme ça, pas <code>notify</code> ou <code>sync</code>.</li>
+    </ol>
+  </div>
+
+  <!-- 1 -->
+  <h2 id="scenarios">1 · Ce que la démo doit montrer</h2>
+  <div class="grid2">
+    <div class="card"><h3>Sans agent (l'app seule)</h3><ul class="plain">
+      <li><b>Vue</b> <code>/vue/pnl-desk</code> : un widget, bascule grille ⇄ graphique.</li>
+      <li><b>Cockpit</b> <code>/cockpit/eqd</code> : une dizaine de widgets ; <code>/cockpit/stress</code> en a 200.</li>
+      <li>Ajouter un widget depuis la <b>bibliothèque</b>.</li>
+      <li>Créer un widget par le <b>wizard</b> (type › source › personnalisation) ; le modifier rouvre le wizard pré-rempli.</li>
+      <li>Clic sur une barre : <b>drill</b> (filtre + niveau suivant), sans serveur d'agent.</li>
+      <li><b>Enregistrer</b> une version de layout, <b>revenir</b> à une ancienne ; sinon tout est perdu en fin de session.</li>
+    </ul></div>
+    <div class="card"><h3>Avec le chat (à droite)</h3><ul class="plain">
+      <li>« passe en graphique, par trader » sur la Vue.</li>
+      <li>« ajoute le PnL YTD par desk depuis la bibliothèque et retire les widgets MTD ».</li>
+      <li>« crée un graphique en barres du PnL jour par book, Equity Cash seulement ».</li>
+      <li>« dans les tooltips, montre le desk et le PnL en k€ ; axe Y à partir de 0 » sur plusieurs widgets.</li>
+      <li>« explique ma sélection » et « pourquoi EQD-PAR-03 perd 2 M ? » : waterfall.</li>
+      <li>« enregistre le layout sous “clôture” », « ouvre le cockpit stress », « exporte ce tableau ».</li>
+      <li><b>Annuler l'action de l'agent</b> en un clic ; une édition manuelle pendant un run gagne.</li>
+    </ul></div>
+  </div>
+
+  <!-- 2 -->
+  <h2 id="archi">2 · Architecture cible</h2>
+  <div class="card">
+    <svg viewBox="0 0 1000 380" role="img" aria-labelledby="t-arch"><title id="t-arch">L'application d'un côté, les agents de l'autre ; MCP est la porte des agents vers le backend</title>
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrow" d="M0 0L10 5L0 10z"/></marker></defs>
+      <text class="sub" x="14" y="18">L'APPLICATION (stand-in de la vôtre)</text>
+      <text class="sub" x="600" y="18">LES AGENTS</text>
+      <line x1="560" x2="560" y1="8" y2="372" stroke="var(--border)" stroke-dasharray="4 5"/>
+      <g id="n-web"><title>apps/web : Angular 21, port 4200</title>
+        <rect class="box hl" x="10" y="30" width="320" height="190" rx="12"/>
+        <text class="lbl" x="26" y="56">apps/web · 4200</text>
+        <text class="sub" x="26" y="84">pages Vue et Cockpit · wizard · bibliothèque</text>
+        <text class="sub" x="26" y="108">LayoutStore (signals, rev par widget)</text>
+        <text class="sub" x="26" y="132">agent.service : AG-UI, projection, deltas</text>
+        <text class="sub" x="26" y="156">builders AG Grid · Highcharts</text>
+        <text class="sub" x="26" y="180">chat à droite · inspecteur</text>
+      </g>
+      <g id="n-api"><title>apps/app-api : le backend de l'app, port 8103</title>
+        <rect class="box" x="10" y="270" width="320" height="100" rx="12"/>
+        <text class="lbl" x="26" y="298">apps/app-api · 8103</text>
+        <text class="sub" x="26" y="322">compute (DuckDB) · bibliothèque</text>
+        <text class="sub" x="26" y="344">layouts versionnés (mémoire)</text>
+      </g>
+      <g id="n-orch"><title>apps/orchestrator, port 8100</title>
+        <rect class="box" x="600" y="30" width="200" height="140" rx="12"/>
+        <text class="lbl" x="616" y="56">orchestrator · 8100</text>
+        <text class="sub" x="616" y="82">LlmAgent + outils</text>
+        <text class="sub" x="616" y="106">validation Pydantic</text>
+        <text class="sub" x="616" y="130">STATE_DELTA</text>
+      </g>
+      <g id="n-data"><title>apps/data-agent, port 8101 : totaux et explications</title>
+        <rect class="box" x="600" y="215" width="200" height="70" rx="12"/>
+        <text class="lbl" x="616" y="243">data-agent · 8101</text><text class="sub" x="616" y="266">totaux · pnl_explainer</text>
+      </g>
+      <g id="n-mcp"><title>apps/mcp-pnl, port 8102 : façade MCP du backend</title>
+        <rect class="box" x="600" y="310" width="200" height="62" rx="12"/>
+        <text class="lbl" x="616" y="336">mcp-pnl · 8102</text><text class="sub" x="616" y="358">façade de app-api</text>
+      </g>
+      <path class="edge" d="M332 80H596" marker-end="url(#ar)"/><text class="elbl" x="350" y="70">AG-UI : message + state</text>
+      <path class="edge" d="M596 130H332" marker-end="url(#ar)"/><text class="elbl" x="350" y="150">STATE_DELTA · outils C · texte</text>
+      <path class="edge" d="M170 222V266" marker-end="url(#ar)" marker-start="url(#ar)"/><text class="elbl" x="180" y="250">REST : lignes, layouts</text>
+      <path class="edge" d="M700 172V211" marker-end="url(#ar)"/><text class="elbl" x="710" y="196">A2A</text>
+      <path class="edge" d="M700 287V306" marker-end="url(#ar)"/><text class="elbl" x="710" y="302">MCP</text>
+      <path class="edge" d="M598 341H334" marker-end="url(#ar)"/><text class="elbl" x="380" y="332">HTTP : totaux, explain</text>
+    </svg>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Deux idées à retenir</h3><ul class="plain">
+      <li><b>Les lignes ne prennent qu'un chemin</b> : <code>app-api</code> → widget. Aucun agent n'est dessus, pas même l'orchestrateur.</li>
+      <li><b>MCP est la porte des agents vers votre backend</b> : <code>mcp-pnl</code> ne calcule plus, il expose quelques routes agrégées de <code>app-api</code>.
+        C'est le montage réaliste chez vous : le backend existe, on lui ajoute une façade MCP.</li>
+    </ul></div>
+    <div class="card scroll"><h3>Par service</h3>
+      <table><thead><tr><th>Service</th><th>Change</th></tr></thead><tbody>
+        <tr><td><code>web</code></td><td>presque tout : pages, store, wizard, widgets</td></tr>
+        <tr><td><code>app-api</code></td><td><b>nouveau</b> ; reçoit <code>pnl.py</code> tel quel</td></tr>
+        <tr><td><code>orchestrator</code></td><td>outils et état ; plus de rendu</td></tr>
+        <tr><td><code>data-agent</code></td><td>renvoie des totaux, plus de lignes</td></tr>
+        <tr><td><code>mcp-pnl</code></td><td>devient une façade HTTP (~60 lignes)</td></tr>
+      </tbody></table></div>
+  </div>
+
+  <!-- 3 -->
+  <h2 id="contrats">3 · Les contrats</h2>
+  <p class="muted">Source : Pydantic dans <code>libs/contracts</code> (ex-<code>libs/catalog</code>), schéma JSON exporté, miroir TS dans <code>libs/web-widgets/src/contracts.ts</code>,
+    exemples partagés vérifiés par les deux suites de tests. Les valeurs autorisées viennent du semantic layer (une source, <code>pnl</code>).</p>
+  <div class="card scroll">
+    <h3>WizardModel : la saisie du wizard, et l'intention de l'agent</h3>
+    <table><thead><tr><th>Champ</th><th>Type</th><th>Règle</th></tr></thead><tbody>
+      <tr><td><code>type</code></td><td><code>"chart" | "table"</code></td><td>chart = bascule grille/graphique possible ; table = grille seule</td></tr>
+      <tr><td><code>datasource</code></td><td><code>"pnl"</code></td><td>une seule source ; l'étape existe pour ressembler à votre wizard</td></tr>
+      <tr><td><code>measures</code></td><td><code>Measure[]</code></td><td>au moins une, sans doublon : <code>pnl_daily</code>, <code>pnl_mtd</code>, <code>pnl_ytd</code></td></tr>
+      <tr><td><code>groupBy</code></td><td><code>Dimension[]</code></td><td>au moins une : <code>business_line</code> › <code>desk</code> › <code>book</code> › <code>trader</code> › <code>instrument</code></td></tr>
+      <tr><td><code>filters</code></td><td><code>{Dimension: string[]}</code></td><td>valeurs libres, vérifiées par le calcul</td></tr>
+      <tr><td><code>asOf</code></td><td><code>date | null</code></td><td>null = dernière séance</td></tr>
+      <tr><td><code>chartType</code></td><td><code>"column" | "bar" | "line" | "pie"</code></td><td>seulement si <code>type = chart</code></td></tr>
+      <tr><td><code>title</code></td><td><code>string</code></td><td>par défaut, dérivé des mesures et du regroupement</td></tr>
+    </tbody></table>
+  </div>
+  <div class="stack">
+    <div class="card"><h3>Presentation : les réglages sans écran</h3>
+<pre>{ "tooltip": { "lines": [ { "field": "desk" },
+                          { "field": "pnl_daily", "format": "keur" } ] },
+  "yAxis":  { "title": "PnL (M€)", "format": "meur", "min": 0, "max": null },
+  "xAxis":  { "title": null, "sort": "value_desc" },
+  "legend": "bottom",            // "bottom" | "right" | "none"
+  "dataLabels": false,
+  "grid":   { "format": "eur", "pinned": ["desk"] } }</pre>
+      <p class="muted" style="margin:8px 0 0"><code>Format</code> = <code>eur</code> | <code>keur</code> | <code>meur</code> | <code>compact</code>. Le builder traduit chaque nom en fonction (<code>format.ts</code>).
+        Tous les champs sont optionnels : absent = rendu par défaut d'aujourd'hui.</p></div>
+    <div class="card"><h3>WidgetConfig : ce que l'app sauvegarde</h3>
+<pre>{ "id": "w-12", "title": "PnL par desk",
+  "visual":     { "type": "chart", "display": "chart",
+                  "chartType": "column", "presentation": { ... } },
+  "gridConfig": { "datasource": "pnl", "measures": ["pnl_daily"],
+                  "groupBy": ["desk"], "filters": {}, "asOf": null } }</pre>
+      <p class="muted" style="margin:8px 0 0">TypeScript seulement : c'est la forme interne de l'app. <code>wizard.ts</code> fait
+        <code>configFromWizard(model, presentation, display)</code> et <code>wizardFromConfig(config)</code>, comme votre wizard.</p></div>
+  </div>
+  <div class="stack">
+    <div class="card"><h3>AgentState : ce que voit l'agent</h3>
+<pre>{ "page": { "kind": "cockpit", "id": "eqd", "version": 3, "dirty": true },
+  "widgets": { "w-12": { "rev": 4, "display": "chart",
+                         "wizard": { ...WizardModel },
+                         "presentation": { ...Presentation } } },
+  "order": ["w-3", "w-12"],
+  "selection": [{ "book": "EQ-PAR-01", "trader": "Alice" }],
+  "conflicts": ["w-7"],
+  "explain": null }</pre>
+      <p class="muted" style="margin:8px 0 0">Projection du <code>LayoutStore</code>, recalculée à chaque message. <code>selection</code> est lue par le code, jamais par le LLM.
+        <code>explain</code> est écrit par l'agent (facteurs agrégés) et affiché en waterfall.</p></div>
+    <div class="card"><h3>Layout : versions sauvegardées par app-api</h3>
+<pre>GET  /layouts/eqd                → { id, kind, versions: [{ version, name, savedAt }] }
+GET  /layouts/eqd/versions/3     → { widgets: WidgetConfig[], order }
+POST /layouts/eqd/versions       ← { name, widgets, order }  → { version: 4 }
+GET  /library                    → [{ ref, title, config: WidgetConfig }]</pre>
+      <p class="muted" style="margin:8px 0 0">En mémoire, initialisé depuis <code>apps/app-api/seed/*.json</code> ; <code>stress</code> est généré (200 widgets).
+        Les modifications non enregistrées vivent seulement dans le navigateur.</p></div>
+  </div>
+
+  <!-- 4 -->
+  <h2 id="protocole">4 · Ce qui passe sur le fil (AG-UI)</h2>
+  <div class="stack">
+    <div class="card"><h3>Aller : <code>POST /agui</code></h3>
+<pre>RunAgentInput {
+  threadId, runId,
+  messages: [... , { role: "user", content: "passe en graphique" }],
+  state: AgentState,
+  tools: []            // outils C déclarés côté serveur (voir 5)
+}</pre></div>
+    <div class="card"><h3>Retour : flux SSE</h3>
+<pre>RUN_STARTED
+TOOL_CALL_START / ARGS / END   update_widgets
+TOOL_CALL_RESULT               { "status": "appliqué", "widgets": ["w-12"] }
+STATE_DELTA                    un événement par widget (voir ci-dessous)
+TEXT_MESSAGE_START / CONTENT / END
+RUN_FINISHED</pre></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>Un <code>STATE_DELTA</code> = un widget, protégé par sa révision</h3>
+<pre>{ "type": "STATE_DELTA", "delta": [
+  { "op": "test",    "path": "/widgets/w-12/rev",            "value": 4 },
+  { "op": "replace", "path": "/widgets/w-12/display",        "value": "chart" },
+  { "op": "replace", "path": "/widgets/w-12/wizard/groupBy", "value": ["trader"] } ] }</pre>
+    <ul class="plain">
+      <li><b>Un événement par widget</b> : si le <code>test</code> échoue, seul ce widget est ignoré.</li>
+      <li><b>Seules les éditions manuelles incrémentent <code>rev</code></b>. Les patches de l'agent non : deux outils du même run sur le même widget passent tous les deux.</li>
+      <li>Côté navigateur, <code>onStateDeltaEvent</code> applique le delta par le <code>LayoutStore</code> et arrête la propagation.
+        Vérifié dans <code>@ag-ui/client</code> 1.0.5 : un patch refusé y produit un avertissement, pas une erreur de run.</li>
+      <li>Ajout : <code>add /widgets/w-new</code> + <code>add /order/-</code>. Suppression : <code>test rev</code> + <code>remove /widgets/w-7</code> + <code>replace /order</code>.</li>
+    </ul>
+  </div>
+
+  <!-- 5 -->
+  <h2 id="outils">5 · Les outils de l'agent</h2>
+  <div class="card scroll">
+    <table><thead><tr><th>Outil</th><th>Canal</th><th>Renvoie au LLM</th><th>Refusé quand</th></tr></thead><tbody>
+      <tr><td><code>find_widgets(query)</code></td><td>lecture</td><td>≤ 20 widgets : id, titre, <code>wizard</code>, <code>display</code></td><td>jamais (liste vide)</td></tr>
+      <tr><td><code>search_library(query)</code></td><td>lecture</td><td>≤ 10 entrées : <code>ref</code>, titre</td><td>jamais</td></tr>
+      <tr><td><code>get_totals(id)</code></td><td>A2A</td><td>totaux par mesure, séance, lignes sans cours</td><td>widget inconnu</td></tr>
+      <tr><td><code>add_widget(ref?, wizard?)</code></td><td><span class="badge b-on">B</span></td><td>id créé</td><td>ni l'un ni l'autre, ou <code>wizard</code> invalide</td></tr>
+      <tr><td><code>update_widgets(ids, ops)</code></td><td><span class="badge b-on">B</span></td><td>ids modifiés</td><td>chemin hors <code>/display</code>, <code>/wizard</code>, <code>/presentation</code> ; résultat invalide</td></tr>
+      <tr><td><code>remove_widgets(ids)</code></td><td><span class="badge b-on">B</span></td><td>ids retirés</td><td>id inconnu</td></tr>
+      <tr><td><code>explain_pnl(question)</code></td><td><span class="badge b-on">B</span> + A2A</td><td>texte + facteurs</td><td>erreur du data-agent</td></tr>
+      <tr><td><code>explain_selection()</code></td><td><span class="badge b-on">B</span> + A2A</td><td>nombre de lignes, total, facteurs (jamais les noms)</td><td>pas de sélection</td></tr>
+      <tr><td><code>open_page(kind, id)</code></td><td><span class="badge b-off">C</span></td><td><code>"demandé au navigateur"</code></td><td>page inconnue</td></tr>
+      <tr><td><code>open_widget_wizard(id?, wizard?)</code></td><td><span class="badge b-off">C</span></td><td>idem</td><td>jamais</td></tr>
+      <tr><td><code>save_layout(name)</code></td><td><span class="badge b-off">C</span></td><td>idem</td><td>pas demandé explicitement (consigne)</td></tr>
+      <tr><td><code>export_csv(id)</code></td><td><span class="badge b-off">C</span></td><td>idem</td><td>widget sans grille</td></tr>
+    </tbody></table>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Un outil B, de l'intérieur</h3><p class="muted" style="margin:0">Le run part d'une copie de l'<code>AgentState</code> reçu.
+      L'outil applique ses ops à cette copie, valide le widget complet (<code>WizardModel</code> + <code>Presentation</code>), et pose un <code>STATE_DELTA</code>
+      dans la boîte d'envoi du run. Erreur de validation → message renvoyé au LLM, rien n'est envoyé. Une seule fonction : <code>agent_state.patch_widget</code>.</p></div>
+    <div class="card"><h3>Un outil C, de l'intérieur</h3><p class="muted" style="margin:0">Côté serveur, la fonction vérifie ses arguments et renvoie
+      « demandé au navigateur ». Le navigateur voit passer <code>TOOL_CALL_END</code> pour un nom de sa liste et exécute l'action. Pas de résultat renvoyé au LLM :
+      c'est le mécanisme d'<code>export_csv</code> aujourd'hui. Les « vrais » outils front AG-UI sont expliqués dans <code>docs/learn.md</code>, pas implémentés.</p></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>Consigne du LLM (esquisse)</h3>
+<pre>Tu pilotes une application de reporting PnL. Tu ne calcules jamais de chiffres.
+- Trouver un widget : find_widgets. Le modifier : update_widgets (chemins /display, /wizard/..., /presentation/...).
+- Ajouter : search_library puis add_widget(ref) ; sinon add_widget(wizard). Retirer : remove_widgets, sans demander confirmation.
+- Citer un chiffre : get_totals. Expliquer : explain_pnl ou explain_selection.
+- Naviguer, ouvrir le wizard, exporter : outils dédiés. save_layout seulement si l'utilisateur le demande explicitement.
+- Si "conflicts" n'est pas vide : dis que ces widgets ont été modifiés à la main et n'ont pas été touchés.
+Réponds en une ou deux phrases, en reprenant seulement les montants renvoyés par les outils.</pre></div>
+
+  <!-- 6 -->
+  <h2 id="flux">6 · Les flux</h2>
+  <h3 style="margin-top:12px">« passe en graphique, par trader »</h3>
+  <div class="flow">
+    <div class="step"><b>Navigateur</b><code>agent.service</code> projette le store en <code>AgentState</code> et l'envoie avec le message.</div>
+    <div class="step"><b>LLM</b><code>update_widgets(["w-1"], [display→chart, /wizard/groupBy→[trader]])</code>.</div>
+    <div class="step"><b>Orchestrateur</b>Patch + validation sur la copie ; <code>STATE_DELTA</code> avec <code>test rev</code>.</div>
+    <div class="step"><b>Navigateur</b><code>LayoutStore.applyAgent</code> : <code>configFromWizard</code>, garde l'inverse, page « non enregistrée ».</div>
+    <div class="step"><b>Widget</b>Son <code>gridConfig</code> a changé : il rappelle <code>POST /compute</code> et se redessine.</div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Conflit : l'utilisateur gagne</h3><p class="muted" style="margin:0">L'utilisateur bascule <code>w-1</code> pendant le run :
+      <code>rev</code> passe de 4 à 5. Le delta de l'agent commence par <code>test rev = 4</code> : le store l'ignore et note <code>w-1</code> dans
+      <code>conflicts</code>. Au message suivant, l'agent le lit et le dit.</p></div>
+    <div class="card"><h3>Annuler l'action de l'agent</h3><p class="muted" style="margin:0">À chaque delta appliqué, le store garde l'état d'avant du widget
+      (ou son absence). « Annuler » restaure tous les widgets touchés par le dernier run, d'un coup. Un nouveau run efface cette mémoire.</p></div>
+    <div class="card"><h3>Drill, sans agent</h3><p class="muted" style="margin:0">Clic sur une barre « EQD Paris » : le widget appelle
+      <code>store.edit(id, filtre desk + groupBy suivant)</code>. C'est une édition manuelle (<code>rev</code> + 1). Le serveur d'agent n'est pas sollicité.</p></div>
+    <div class="card"><h3>« enregistre sous “clôture” »</h3><p class="muted" style="margin:0"><code>save_layout("clôture")</code> → le navigateur appelle
+      <code>store.save(name)</code> → <code>POST /layouts/eqd/versions</code>. Même code que le bouton « Enregistrer ».</p></div>
+  </div>
+
+  <!-- 7 -->
+  <h2 id="fichiers">7 · Les fichiers, après</h2>
+  <p class="muted">Budget indicatif par fichier. Barré : supprimé. Le parcours de lecture suit l'ordre du tableau.</p>
+  <div class="card scroll">
+    <table class="tree"><tbody>
+      <tr><td class="dir">libs/contracts/</td><td></td><td>ex-<code>libs/catalog</code></td></tr>
+      <tr><td>&nbsp;&nbsp;src/contracts/widget.py</td><td>~90</td><td><code>WizardModel</code>, <code>Presentation</code>, formats, validations</td></tr>
+      <tr><td>&nbsp;&nbsp;src/contracts/agent_state.py</td><td>~40</td><td><code>AgentState</code>, <code>WidgetState</code></td></tr>
+      <tr><td>&nbsp;&nbsp;export_schema.py · *.example.json</td><td>~30</td><td>schéma JSON + exemples partagés</td></tr>
+      <tr><td>&nbsp;&nbsp;<span class="del">view_spec.py</span></td><td></td><td>remplacé par <code>widget.py</code></td></tr>
+      <tr><td class="dir">apps/app-api/</td><td></td><td>nouveau, le stand-in de votre backend</td></tr>
+      <tr><td>&nbsp;&nbsp;src/app_api/main.py</td><td>~100</td><td>routes REST</td></tr>
+      <tr><td>&nbsp;&nbsp;src/app_api/pnl.py</td><td>217</td><td>déplacé de <code>mcp-pnl</code>, inchangé</td></tr>
+      <tr><td>&nbsp;&nbsp;src/app_api/layouts.py</td><td>~80</td><td>versions en mémoire, bibliothèque, seeds, <code>stress</code></td></tr>
+      <tr><td class="dir">apps/mcp-pnl/</td><td></td><td></td></tr>
+      <tr><td>&nbsp;&nbsp;src/mcp_pnl/server.py</td><td>~60</td><td>3 outils MCP → HTTP <code>app-api</code></td></tr>
+      <tr><td class="dir">apps/data-agent/</td><td></td><td></td></tr>
+      <tr><td>&nbsp;&nbsp;src/data_agent/agent.py</td><td>~110</td><td>DataPart → totaux ; TextPart → <code>pnl_explainer</code></td></tr>
+      <tr><td class="dir">apps/orchestrator/</td><td></td><td></td></tr>
+      <tr><td>&nbsp;&nbsp;src/orchestrator/main.py</td><td>~120</td><td>endpoint AG-UI : lit <code>state</code>, émet les événements</td></tr>
+      <tr><td>&nbsp;&nbsp;src/orchestrator/agent.py</td><td>~140</td><td>consigne + 12 outils</td></tr>
+      <tr><td>&nbsp;&nbsp;src/orchestrator/agent_state.py</td><td>~80</td><td>copie du run, <code>patch_widget</code>, boîte d'envoi des deltas</td></tr>
+      <tr><td>&nbsp;&nbsp;<span class="del">render.py · surfaces.py</span></td><td></td><td>plus de rendu côté serveur</td></tr>
+      <tr><td class="dir">libs/web-widgets/</td><td></td><td>ex-<code>libs/web-genui</code></td></tr>
+      <tr><td>&nbsp;&nbsp;src/contracts.ts</td><td>~60</td><td>miroir TS + <code>WidgetConfig</code></td></tr>
+      <tr><td>&nbsp;&nbsp;src/wizard.ts</td><td>~40</td><td><code>configFromWizard</code> / <code>wizardFromConfig</code></td></tr>
+      <tr><td>&nbsp;&nbsp;src/build-grid-options.ts · build-chart-options.ts</td><td>~80 ch.</td><td>+ <code>Presentation</code></td></tr>
+      <tr><td>&nbsp;&nbsp;src/format.ts</td><td>~20</td><td>noms de formats → fonctions</td></tr>
+      <tr><td>&nbsp;&nbsp;<span class="del">catalog.ts · components.ts · view-spec.ts</span></td><td></td><td>A2UI</td></tr>
+      <tr><td class="dir">apps/web/src/app/</td><td></td><td></td></tr>
+      <tr><td>&nbsp;&nbsp;layout.store.ts</td><td>~120</td><td>état de la page : <code>edit</code>, <code>applyAgent</code>, <code>undoAgent</code>, <code>save</code>, <code>revert</code></td></tr>
+      <tr><td>&nbsp;&nbsp;agent.service.ts</td><td>~130</td><td>client AG-UI : projection, deltas, outils C</td></tr>
+      <tr><td>&nbsp;&nbsp;page.component.ts</td><td>~60</td><td>Vue ou Cockpit, barre (Enregistrer, versions, Annuler l'agent)</td></tr>
+      <tr><td>&nbsp;&nbsp;widget.component.ts</td><td>~120</td><td><code>/compute</code>, bascule, graphique ou grille, drill, sélection</td></tr>
+      <tr><td>&nbsp;&nbsp;wizard.component.ts</td><td>~120</td><td>3 étapes, création et modification</td></tr>
+      <tr><td>&nbsp;&nbsp;library.component.ts</td><td>~50</td><td>liste, ajout</td></tr>
+      <tr><td>&nbsp;&nbsp;chat.ts · app.ts</td><td>~50 ch.</td><td>quasi inchangés (chat à droite déjà fait)</td></tr>
+    </tbody></table>
+  </div>
+
+  <!-- 8 -->
+  <h2 id="etapes">8 · Les étapes</h2>
+  <p class="muted">Sur une branche <code>pilotage</code>, un commit par étape. Chaque étape finit avec <code>npm test</code>, <code>npm run lint</code> et les e2e concernés au vert,
+    et <code>docs/learn.md</code> à jour. Le chat est débranché entre les étapes 3 et 5.</p>
+  <div class="card">
+    <div class="phase"><div class="num">1</div><div><h3>Contrats</h3>
+      <p class="muted" style="margin:0">Renommer <code>libs/catalog</code> → <code>libs/contracts</code>. Écrire <code>widget.py</code> et <code>agent_state.py</code>, l'export du schéma,
+        les exemples. Miroir <code>contracts.ts</code> et <code>wizard.ts</code>. Le ViewSpec reste en place jusqu'à l'étape 4.</p>
+      <div class="files">libs/contracts/** · libs/web-widgets/src/{contracts,wizard}.ts · pyproject.toml (workspace) · tsconfig paths</div>
+      <div class="check"><b>Fini quand</b> les exemples passent les deux suites ; <code>wizardFromConfig(configFromWizard(m)) == m</code> ; chaque règle de validation a son test.</div></div></div>
+    <div class="phase"><div class="num">2</div><div><h3>app-api, et MCP en façade</h3>
+      <p class="muted" style="margin:0">Créer <code>apps/app-api</code> (FastAPI, 8103) ; y déplacer <code>pnl.py</code> ; routes <code>/semantic-layer</code>, <code>/compute</code>, <code>/totals</code>,
+        <code>/explain</code>, <code>/library</code>, <code>/layouts/**</code>. <code>mcp-pnl</code> appelle ces routes en HTTP (<code>httpx</code>, <code>x-trace-id</code> propagé).
+        Le data-agent renvoie des totaux. Ajouter <code>app-api</code> à <code>npm run dev</code> et au proxy Angular.</p>
+      <div class="files">apps/app-api/** · apps/mcp-pnl/src/mcp_pnl/server.py · apps/data-agent/src/data_agent/agent.py · package.json · apps/web/proxy.conf.json</div>
+      <div class="check"><b>Fini quand</b> la fixture 210 EUR est identique par <code>/compute</code> et par MCP ; les tests du calcul passent sans changement ; l'ancien chat marche encore.</div></div></div>
+    <div class="phase"><div class="num">3</div><div><h3>L'application, sans agent</h3>
+      <p class="muted" style="margin:0">Routes <code>/vue/:id</code> et <code>/cockpit/:id</code>. <code>LayoutStore</code> (signals) : seul point d'entrée des modifications, <code>rev</code> par widget,
+        brouillon de session, enregistrer, revenir. <code>widget.component</code> : données par <code>/compute</code> à l'affichage (IntersectionObserver), bascule,
+        drill, sélection, avertissement « sans cours ». Wizard 3 étapes, bibliothèque. Builders étendus à <code>Presentation</code>.</p>
+      <div class="files">apps/web/src/app/{layout.store,page.component,widget.component,wizard.component,library.component}.ts · app.routes.ts · libs/web-widgets/src/build-*.ts · format.ts</div>
+      <div class="check"><b>Fini quand</b> l'e2e « app seule » passe : wizard, bibliothèque, bascule, drill, enregistrer / revenir ; <code>/cockpit/stress</code> défile sans à-coups.</div></div></div>
+    <div class="phase"><div class="num">4</div><div><h3>Orchestrateur en pilotage</h3>
+      <p class="muted" style="margin:0"><code>agent_state.py</code> (copie du run, <code>patch_widget</code>, boîte d'envoi), les 12 outils, la consigne. <code>main.py</code> lit <code>RunAgentInput.state</code>,
+        émet les <code>STATE_DELTA</code> après chaque outil, garde le verrou par conversation. Supprimer <code>render.py</code>, <code>surfaces.py</code>, <code>view_spec.py</code>.</p>
+      <div class="files">apps/orchestrator/src/orchestrator/{main,agent,agent_state}.py · libs/contracts (retrait du ViewSpec)</div>
+      <div class="check"><b>Fini quand</b> les tests unitaires de chaque outil passent sur un <code>AgentState</code> d'exemple, erreurs comprises.</div></div></div>
+    <div class="phase"><div class="num">5</div><div><h3>Le navigateur pilotable</h3>
+      <p class="muted" style="margin:0"><code>agent.service</code> : projection <code>store → AgentState</code> à chaque message, <code>onStateDeltaEvent</code> → <code>store.applyAgent</code>,
+        exécution des outils C, bouton « Annuler l'action de l'agent », panneau waterfall sur <code>/explain</code>. Inspecteur : canal <code>state</code> au lieu de <code>a2ui</code>.</p>
+      <div class="files">apps/web/src/app/agent.service.ts · page.component.ts · libs/extras/web-inspector/src/*</div>
+      <div class="check"><b>Fini quand</b> les tests du store passent (conflit, annulation, ajout, suppression) et les scénarios chat tournent en replay.</div></div></div>
+    <div class="phase"><div class="num">6</div><div><h3>Retirer A2UI, renommer, documenter</h3>
+      <p class="muted" style="margin:0">Retirer <code>@a2ui/angular</code>, <code>@a2ui/web_core</code>, <code>catalog.ts</code>, <code>components.ts</code>, <code>view-spec.ts</code> ; renommer
+        <code>libs/web-genui</code> → <code>libs/web-widgets</code>. Écrire ADR-008, mettre à jour ADR-002, 006, 007, <code>docs/architecture.md</code>, <code>docs/learn.md</code>,
+        README, AGENTS.md.</p>
+      <div class="files">package.json · libs/web-widgets/** · docs/** · README.md · AGENTS.md</div>
+      <div class="check"><b>Fini quand</b> <code>grep -ri a2ui</code> ne trouve plus que l'historique des ADR ; lint, tests et e2e au vert.</div></div></div>
+    <div class="phase"><div class="num">7</div><div><h3>Cassettes et passe live</h3>
+      <p class="muted" style="margin:0">Réenregistrer <code>apps/orchestrator/cassettes/ui_agent.json</code> (et celle du data-agent si la consigne change) en mode <code>record</code>,
+        une seule passe, <code>deepseek-flash</code>. Solde lu avant et après ; plafond 0,05 USD, sinon on s'arrête et on demande.</p>
+      <div class="files">apps/orchestrator/cassettes/* · apps/data-agent/cassettes/*</div>
+      <div class="check"><b>Fini quand</b> les e2e passent en replay sur les nouvelles cassettes ; coût reporté.</div></div></div>
+  </div>
+
+  <!-- 9 -->
+  <h2 id="tests">9 · Les tests</h2>
+  <div class="card scroll">
+    <table><thead><tr><th>Niveau</th><th>Ce qu'il prouve</th><th>Où</th></tr></thead><tbody>
+      <tr><td>Contrats</td><td>validations, exemples partagés, aller-retour du wizard</td><td><code>libs/contracts/tests</code>, <code>libs/web-widgets/src/*.spec.ts</code></td></tr>
+      <tr><td>Builders</td><td>chaque champ de <code>Presentation</code> change l'option attendue ; totaux grille = totaux calcul</td><td><code>builders.spec.ts</code></td></tr>
+      <tr><td>Store</td><td>édition manuelle <code>rev</code>+1 ; delta agent sans <code>rev</code> ; conflit ignoré et noté ; annuler restaure ; enregistrer / revenir</td><td><code>layout.store.spec.ts</code></td></tr>
+      <tr><td>Outils</td><td>chaque outil sur un <code>AgentState</code> d'exemple, et ses refus</td><td><code>apps/orchestrator/tests</code></td></tr>
+      <tr><td>Backend E2E</td><td>services réels, replay : question → <code>STATE_DELTA</code> attendus ; totaux justes</td><td><code>tests/test_backend_e2e.py</code></td></tr>
+      <tr><td><b>Sentinelle</b></td><td>le trader sentinelle sort de <code>/compute</code>, mais n'apparaît dans aucun prompt, résultat d'outil, <code>STATE_DELTA</code>, ni log d'agent</td><td><code>tests/test_backend_e2e.py</code></td></tr>
+      <tr><td>Playwright</td><td>app seule (étape 3) ; scénarios chat (section 1) en replay ; conflit ; annuler</td><td><code>apps/web/e2e/*.spec.ts</code></td></tr>
+    </tbody></table>
+  </div>
+
+  <!-- 10 -->
+  <h2 id="docs">10 · La documentation pour apprendre</h2>
+  <div class="grid2">
+    <div class="card"><h3><code>docs/learn.md</code> : le parcours de lecture</h3><ol class="rules">
+      <li><code>contracts/widget.py</code> : ce que l'agent a le droit d'écrire.</li>
+      <li><code>contracts/agent_state.py</code> : ce que l'agent voit.</li>
+      <li><code>web-widgets/wizard.ts</code> : intention ⇄ config sauvegardée.</li>
+      <li><code>app/layout.store.ts</code> : un seul point d'entrée, <code>rev</code>, annuler.</li>
+      <li><code>app/agent.service.ts</code> : AG-UI côté navigateur.</li>
+      <li><code>orchestrator/main.py</code> : AG-UI côté serveur.</li>
+      <li><code>orchestrator/agent.py</code> : la consigne et les outils.</li>
+      <li><code>orchestrator/agent_state.py</code> : patch, validation, <code>STATE_DELTA</code>.</li>
+      <li><code>orchestrator/a2a_client.py</code> → <code>data_agent/agent.py</code> : A2A.</li>
+      <li><code>mcp_pnl/server.py</code> → <code>app_api/main.py</code> : MCP, puis le backend.</li>
+      <li><code>widget.component.ts</code> + builders : les lignes, sans agent.</li>
+    </ol><p class="muted" style="margin:8px 0 0">Avec, pour chaque étape, la ligne de log et l'événement de l'inspecteur qui lui correspondent.</p></div>
+    <div class="card"><h3>Les autres documents</h3><ul class="plain">
+      <li><b>ADR-008</b> « Pilotage par état partagé, A2UI retiré » : contexte, décision, conséquences, ce qu'A2UI ferait mieux.</li>
+      <li><b>ADR-002</b> précisé : « le builder, c'est le wizard ».</li>
+      <li><b>ADR-006</b> : l'endpoint écrit à la main reste ; le <code>CUSTOM a2ui</code> disparaît.</li>
+      <li><b>ADR-007</b> : le data-agent renvoie des totaux, plus de lignes.</li>
+      <li><b><code>docs/architecture.md</code></b> réécrit : qui parle à qui, une requête de bout en bout, les flux de la section 6.</li>
+      <li><b>Encadré « vrais outils front AG-UI »</b> dans <code>learn.md</code> : ce qui changerait, sans l'implémenter.</li>
+    </ul></div>
+  </div>
+
+  <!-- 11 -->
+  <h2 id="transpo">11 · Transposer dans votre application</h2>
+  <div class="card scroll">
+    <table><thead><tr><th>Pièce de la démo</th><th>Chez vous</th><th>Travail</th></tr></thead><tbody>
+      <tr><td><code>wizard.ts</code></td><td>la conversion qui rouvre votre wizard pré-rempli</td><td>existe ; l'exposer en fonction pure</td></tr>
+      <tr><td><code>LayoutStore</code></td><td>aucun store aujourd'hui</td><td>le seul changement structurant : toutes les éditions passent par lui</td></tr>
+      <tr><td><code>Presentation</code></td><td>la partie visuelle de votre config</td><td>lister les chemins que l'agent peut patcher, et vos noms de formatters</td></tr>
+      <tr><td><code>app-api</code></td><td>votre backend + compute API</td><td>rien ; ajouter une façade MCP (totaux, explain) comme <code>mcp-pnl</code></td></tr>
+      <tr><td>layouts versionnés</td><td>existent</td><td>brancher <code>save_layout</code> sur votre enregistrement</td></tr>
+      <tr><td>orchestrateur, data-agent</td><td>à déployer</td><td>reprendre tels quels, avec vos contrats</td></tr>
+    </tbody></table>
+  </div>
+
+  <!-- 12 -->
+  <h2 id="choix">12 · Choix pris par défaut, et hors périmètre</h2>
+  <div class="grid2">
+    <div class="card"><h3>Choix pris par défaut</h3><ul class="plain">
+      <li><b>Backend</b> : <code>app-api</code> possède le calcul et <code>mcp-pnl</code> devient sa façade. Mieux que les deux options proposées : pas de lib partagée, et c'est le montage réel.</li>
+      <li><b>Outils C</b> : version légère (pas de résultat renvoyé au LLM).</li>
+      <li><b>Pages</b> : Vue et Cockpit, même modèle (une Vue = un layout à un widget).</li>
+      <li><b>Store</b> : signals Angular, pas de librairie.</li>
+      <li><b>Renommages</b> : <code>libs/contracts</code>, <code>libs/web-widgets</code>, pour que les noms disent ce qu'il y a dedans.</li>
+    </ul></div>
+    <div class="card"><h3>Hors périmètre</h3><ul class="plain">
+      <li>Une deuxième source de données (VaR, risque).</li>
+      <li>Persistance réelle des layouts (base) et authentification.</li>
+      <li>Outils front AG-UI complets avec résultat.</li>
+      <li>Disposition libre des widgets (glisser-déposer, tailles) : grille fixe.</li>
+      <li>Undo général : seulement « annuler l'action de l'agent » + versions.</li>
+    </ul></div>
+  </div>
+</main>
+</body>
+</html>

@@ -1,18 +1,18 @@
 .shell {
   display: grid;
-  grid-template-columns: 380px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 380px;
   grid-template-rows: 56px minmax(0, 1fr);
   grid-template-areas:
     'top top'
-    'chat canvas';
+    'canvas chat';
   height: 100dvh;
 }
 
 .shell.inspecting {
-  grid-template-columns: 380px minmax(0, 1fr) 460px;
+  grid-template-columns: minmax(0, 1fr) 460px 380px;
   grid-template-areas:
     'top top top'
-    'chat canvas inspector';
+    'canvas inspector chat';
 }
 
 .topbar {
@@ -97,7 +97,7 @@ h1 span {
 
 .chat-pane {
   grid-area: chat;
-  border-right: 1px solid var(--border);
+  border-left: 1px solid var(--border);
   background: var(--surface);
   min-height: 0;
 }
@@ -162,7 +162,7 @@ h1 span {
   }
 
   .chat-pane {
-    border-right: 0;
+    border-left: 0;
     border-top: 1px solid var(--border);
     height: 70dvh;
   }
