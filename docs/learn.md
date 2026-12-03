@@ -12,7 +12,10 @@ Plan complet : [plan-v5.html](plan-v5.html).
 | 2 | `libs/contracts/src/contracts/agent_state.py` | ce que l'agent voit : `AgentState`, `WidgetState`, `rev` |
 | 3 | `libs/web-widgets/src/wizard.ts` | intention ⇄ config sauvegardée : `configFromWizard`, `wizardFromConfig` |
 | 4 | `apps/web/src/app/layout.store.ts` | un seul point d'entrée pour modifier la page, `rev`, brouillon, versions |
-| … | | (AG-UI et outils : étapes 4 et 5 du plan) |
+| 5 | (étape 5) `apps/web/src/app/agent.service.ts` | AG-UI côté navigateur |
+| 6 | `apps/orchestrator/src/orchestrator/main.py` | AG-UI côté serveur : `RunAgentInput.state` reçu, `STATE_DELTA` émis |
+| 7 | `apps/orchestrator/src/orchestrator/agent.py` (+ `browser_tools.py`) | la consigne et les 12 outils |
+| 8 | `apps/orchestrator/src/orchestrator/agent_state.py` | patch, validation, `STATE_DELTA` |
 | 9 | `apps/orchestrator/src/orchestrator/a2a_client.py` → `apps/data-agent/src/data_agent/agent.py` | A2A : l'orchestrateur délègue les totaux et les explications |
 | 10 | `apps/mcp-pnl/src/mcp_pnl/server.py` → `apps/app-api/src/app_api/main.py` | MCP, porte des agents vers le backend ; puis le backend lui-même |
 | 11 | `apps/web/src/app/widget.component.ts` + `libs/web-widgets/src/build-*.ts` | les lignes, sans agent : `/api/compute` → AG Grid ou Highcharts |
@@ -97,4 +100,51 @@ de format (`format.ts`) devient une fonction, ce qui ne pourrait pas voyager en 
 ```bash
 npx vitest run --root apps/web/src         # layout.store.spec.ts : rev, ajout, retrait, enregistrer, revenir
 npx playwright test -c apps/web/e2e/playwright.config.ts   # app.spec.ts : l'app seule, de bout en bout
+```
+
+## 4 · L'orchestrateur pilote l'état
+
+Le navigateur envoie son état avec chaque message (`RunAgentInput.state`, un `AgentState`). `main.py` en fait une
+**copie du run** (`agent_state.start`), le LLM ne reçoit que le message et un contexte court
+(page, nombre de widgets, nombre de lignes sélectionnées, widgets en conflit). Il ouvre les widgets avec ses outils.
+
+| Outil | Canal | Effet |
+|---|---|---|
+| `find_widgets`, `search_library` | lecture | la copie du run, la bibliothèque de l'app |
+| `get_totals` | A2A | data-agent → MCP `pnl_totals` → app-api |
+| `add_widget`, `update_widgets`, `remove_widgets` | B (état partagé) | un `STATE_DELTA` par widget |
+| `explain_pnl`, `explain_selection` | B + A2A | `add /explain` : le waterfall |
+| `open_page`, `open_widget_wizard`, `save_layout`, `export_csv` | C (navigateur) | vérifiés ici, exécutés par le navigateur |
+
+Un outil B passe par **une seule fonction**, `agent_state.patch_widget` : appliquer les opérations à la copie,
+valider le widget **complet** (`WidgetState` : `WizardModel` + `Presentation`), calculer le plus petit patch
+(`jsonpatch.make_patch`) et le poser dans la boîte d'envoi. Une erreur repart au LLM, rien n'est envoyé.
+
+```json
+{ "type": "STATE_DELTA", "delta": [
+  { "op": "test",    "path": "/widgets/w-1/rev",              "value": 1 },
+  { "op": "replace", "path": "/widgets/w-1/display",          "value": "chart" },
+  { "op": "replace", "path": "/widgets/w-1/wizard/groupBy/0", "value": "trader" } ] }
+```
+
+- Un événement par widget, qui commence par `test rev` : si l'utilisateur a touché ce widget pendant le run,
+  seul ce widget est refusé par le navigateur.
+- Les patches de l'agent ne changent jamais `rev` : deux outils du même run sur le même widget passent tous les deux.
+- Un ajout prend un id aléatoire (`w-3f9a2c`) : il ne peut pas écraser un widget ajouté à la main entre-temps.
+- Une suppression teste aussi la position dans `order` (`test /order/2 = w-7`) avant `remove` : si l'utilisateur
+  a réordonné entre-temps, rien n'est retiré par erreur.
+
+Les noms des lignes sélectionnées ne vont ni au LLM, ni dans un `STATE_DELTA`, ni dans un log d'agent :
+`explain_selection` ne renvoie que le nombre de lignes, le total et les facteurs.
+`tests/test_backend_e2e.py::test_no_row_ever_reaches_an_llm` le vérifie avec un trader sentinelle.
+
+```
+[info] agui.run.start    service=orchestrator trace_id=r_8b1e thread=t-vue
+[info] agui.tool_call    service=orchestrator trace_id=r_8b1e tool=update_widgets
+[info] agui.state_delta  service=orchestrator trace_id=r_8b1e ops=['test /widgets/w-1/rev', 'replace /widgets/w-1/display', ...]
+```
+
+```bash
+uv run pytest apps/orchestrator   # test_tools.py : chaque outil sur l'exemple partagé, refus compris
+uv run pytest tests               # services réels, replay : question → STATE_DELTA attendus, sentinelle
 ```

@@ -1,8 +1,8 @@
-"""Backend end-to-end: the three real services (MCP, A2A data agent, AG-UI orchestrator) in replay mode.
+"""Backend end-to-end: the four real services (app-api, MCP, A2A data agent, AG-UI orchestrator), LLM in replay.
 
-Covers the plan's pass criteria on the hand-checkable fixture:
-  AG-UI -> A2A -> MCP, KPI/grid/chart share the same 210 EUR, a second turn patches the same surface,
-  an explanation covers exactly the selected rows, the trace id reaches every service, and no LLM ever sees a row.
+On the hand-checkable fixture: a question becomes the expected STATE_DELTA events, the totals the agent quotes are
+right, the trace id reaches every service, and the sentinel trader leaves /api/compute but no prompt, tool result,
+STATE_DELTA or agent log.
 """
 
 import json
@@ -17,6 +17,7 @@ import httpx
 import pytest
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
+from orchestrator.app_api import wizard_from_config
 
 ROOT = Path(__file__).resolve().parents[1]
 PORTS = {"orchestrator": 8200, "data_agent": 8201, "mcp": 8202, "app_api": 8203}  # not the dev ports, so both can run
@@ -100,109 +101,112 @@ def agui(text: str, thread: str, **extra) -> tuple[str, list[dict]]:
     return run_id, events
 
 
-def a2ui(events: list[dict]) -> list[dict]:
-    return [m for e in events if e["type"] == "CUSTOM" and e["name"] == "a2ui" for m in e["value"]["messages"]]
+def page_state(page_id: str, **extra) -> dict:
+    """The AgentState the browser would send for a freshly opened page (agent.service.ts projects the same way)."""
+    saved = httpx.get(f"http://127.0.0.1:{PORTS['app_api']}/api/layouts/{page_id}/versions/1").json()
+    widgets = {c["id"]: {"rev": 1, **wizard_from_config(c)} for c in saved["widgets"]}
+    kind = "vue" if len(widgets) == 1 else "cockpit"
+    page = {"kind": kind, "id": page_id, "version": 1, "dirty": False}
+    return {"page": page, "widgets": widgets, "order": saved["order"], "selection": [], "conflicts": [], **extra}
 
 
-def test_first_view_book_210(services):
-    _, events = agui("PnL du book EQ-PAR-01 par trader", "t-first")
-    msgs = a2ui(events)
-    assert [next(k for k in m if k != "version") for m in msgs] == [
-        "createSurface",
-        "updateComponents",
-        "updateDataModel",
-    ]
-    assert all(m["version"] == "v0.9.1" for m in msgs)
-    model = msgs[-1]["updateDataModel"]
-    assert model["path"] == "/"
-    assert model["value"]["totals"] == {"pnl_daily": 210}
-    assert {r["trader"]: r["pnl_daily"] for r in model["value"]["rows"]} == {"Alice": 130, "Bob": 80}
-    kpi = next(c for c in msgs[1]["updateComponents"]["components"] if c["id"] == "kpi")
-    assert kpi["totals"] == {"path": "/totals"}  # the KPI reads the same totals as the grid and chart
-
-
-def test_second_turn_patches_same_surface(services):
-    agui("PnL d'hier par desk", "t-patch")
-    _, events = agui("groupe par trader et ajoute le MTD", "t-patch")
-    msgs = a2ui(events)
-    assert len(msgs) == 1 and "updateDataModel" in msgs[0]  # same views: data only, one message
-    value = msgs[0]["updateDataModel"]["value"]
-    assert value["view"]["groupBy"] == ["trader"] and value["view"]["measures"] == ["pnl_daily", "pnl_mtd"]
-    assert set(value["totals"]) == {"pnl_daily", "pnl_mtd"} and value["totals"]["pnl_daily"] == 195
-
-    _, events = agui("ajoute un graphique", "t-patch")  # views unchanged (already all three): data only
-    _, events = agui("tableau seul", "t-patch")
-    comps = next(m for m in a2ui(events) if "updateComponents" in m)["updateComponents"]["components"]
-    assert comps[0] == {"id": "root", "component": "Column", "children": ["title", "grid"]}
-
-
-def test_drill_action_needs_no_llm(services):
-    agui("PnL d'hier par desk", "t-drill")
-    before = (services / "llm-requests.jsonl").read_text().count("\n")
-    _, events = agui(
-        "",
-        "t-drill",
-        forwarded={"a2uiAction": {"name": "drill", "context": {"dimension": "desk", "value": "Equity Cash"}}},
-    )
-    value = a2ui(events)[-1]["updateDataModel"]["value"]
-    assert value["view"]["groupBy"] == ["book"] and value["view"]["filters"] == {"desk": ["Equity Cash"]}
-    assert (services / "llm-requests.jsonl").read_text().count("\n") == before
-
-
-def explained(events: list[dict]) -> dict:
-    return next(
-        m["updateDataModel"]["value"]
-        for m in a2ui(events)
-        if m.get("updateDataModel", {}).get("surfaceId") == "explain"
-    )
+def deltas(events: list[dict]) -> list[list[dict]]:
+    return [e["delta"] for e in events if e["type"] == "STATE_DELTA"]
 
 
 def text_of(events: list[dict]) -> str:
     return "".join(e["delta"] for e in events if e["type"] == "TEXT_MESSAGE_CONTENT")
 
 
-def selection(*keys: tuple[str, str]) -> dict:
-    """AG-UI state as the browser sends it: the selected grid rows (code reads it, the LLM does not)."""
-    return {"selection": [{"book": b, "trader": t, "pnl_daily": 1} for b, t in keys]}
+def test_switch_to_chart_by_trader(services):
+    _, events = agui("passe en graphique, par trader", "t-vue", state=page_state("pnl-desk"))
+    assert deltas(events) == [
+        [
+            {"op": "test", "path": "/widgets/w-1/rev", "value": 1},
+            {"op": "replace", "path": "/widgets/w-1/display", "value": "chart"},
+            {"op": "replace", "path": "/widgets/w-1/wizard/groupBy/0", "value": "trader"},
+        ]
+    ]
+    assert "par trader" in text_of(events)
 
 
-def test_selection_is_explainable_and_traced(services):
-    agui("PnL d'hier par desk", "t-explain")
-    state = selection(("EQ-PAR-01", "Alice"), ("EQ-PAR-01", "Bob"))
-    run_id, events = agui("Explique ma sélection", "t-explain", state=state)
-    factors = {f["factor"]: f["pnl"] for f in explained(events)["factors"]}
+def test_add_from_the_library_and_remove_the_mtd_widgets(services):
+    _, events = agui(
+        "ajoute le PnL YTD par desk depuis la bibliothèque et retire les widgets MTD", "t-add", state=page_state("eqd")
+    )
+    added, *removed = deltas(events)
+    assert added[0]["value"]["wizard"]["measures"] == ["pnl_ytd"] and added[1]["path"] == "/order/-"
+    assert [d[2] for d in removed] == [{"op": "remove", "path": f"/widgets/{w}"} for w in ("w-2", "w-5", "w-8")]
+
+
+def test_create_a_widget_like_the_wizard(services):
+    _, events = agui(
+        "crée un graphique en barres du PnL jour par book, Equity Cash seulement", "t-new", state=page_state("eqd")
+    )
+    [[add, order]] = deltas(events)
+    assert add["value"]["wizard"] == {
+        "type": "chart",
+        "datasource": "pnl",
+        "measures": ["pnl_daily"],
+        "groupBy": ["book"],
+        "filters": {"desk": ["Equity Cash"]},
+        "chartType": "bar",
+    }
+
+
+def test_presentation_on_several_widgets(services):
+    _, events = agui(
+        "dans les tooltips, montre le desk et le PnL en k€ ; axe Y à partir de 0", "t-pres", state=page_state("eqd")
+    )
+    assert [d[0]["path"] for d in deltas(events)] == ["/widgets/w-1/rev", "/widgets/w-4/rev"]  # one event per widget
+    assert {"op": "add", "path": "/widgets/w-4/presentation/yAxis", "value": {"min": 0.0}} in deltas(events)[1]
+
+
+def test_quoted_totals_are_the_widget_totals(services):
+    _, events = agui("combien fait le PnL jour par desk ?", "t-totals", state=page_state("pnl-desk"))
+    assert "195 EUR" in text_of(events)  # Equity Cash, Erin excluded (no close): data/fixture/README.md
+
+
+def test_selection_is_explained_exactly_and_traced(services):
+    lines = [{"book": "EQ-PAR-01", "trader": "Alice"}, {"book": "EQ-PAR-01", "trader": "Bob"}]
+    run_id, events = agui("Explique ma sélection", "t-explain", state=page_state("eqd", selection=lines))
+    [[explain]] = deltas(events)
+    factors = {f["factor"]: f["pnl"] for f in explain["value"]["factors"]}
+    assert explain["path"] == "/explain" and explain["value"]["total"] == 210
     assert factors["delta"] == 200 and factors["new_trades"] == 10 and factors["unexplained"] == 0
-    assert "210" in text_of(events)
+    assert "210 EUR" in text_of(events)
     for log in ("orch.log", "data.log", "mcp.log", "api.log"):  # one trace id across AG-UI, A2A, MCP and the backend
         assert f"trace_id={run_id}" in (services / log).read_text(), log
 
 
-def test_explain_covers_exactly_the_selected_lines(services):
-    agui("PnL d'hier par desk", "t-exact")
-    _, events = agui("Explique ma sélection", "t-exact", state=selection(("EQ-PAR-01", "Alice")))
-    assert explained(events)["total"] == 130 and "130 EUR" in text_of(events)
-    _, events = agui("Explique ma sélection", "t-exact", state=selection(("EQ-PAR-01", "Bob"), ("EQ-PAR-02", "Dave")))
-    assert explained(events)["total"] == 35  # 80 - 45, across two books
-
-
-def test_failed_tools_are_reported_not_confirmed(services):
-    _, events = agui("tableau seul", "t-fresh")  # no view yet: patch_view refuses
-    assert "aucune vue affichée" in text_of(events) and not a2ui(events)
-    _, events = agui("Exporte en CSV", "t-fresh")
-    assert "aucune grille affichée" in text_of(events)
+def test_browser_tools_are_checked_by_the_server(services):
+    _, events = agui("ouvre le cockpit rates", "t-c", state=page_state("eqd"))
+    assert "page inconnue" in text_of(events) and not deltas(events)
+    _, events = agui("exporte ce tableau", "t-c", state=page_state("eqd"))  # eqd's w-1 is a chart: refused
+    assert "grille" in text_of(events)
+    _, events = agui("ouvre le cockpit stress", "t-c", state=page_state("pnl-desk"))
+    assert any(e["type"] == "TOOL_CALL_RESULT" and "demandé au navigateur" in e["content"] for e in events)
 
 
 def test_no_row_ever_reaches_an_llm(services):
     log = services / "llm-requests.jsonl"
     offset = log.stat().st_size if log.exists() else 0
-    _, events = agui("PnL d'hier par desk", "t-sentinel")
-    _, events = agui("groupe par trader et ajoute le MTD", "t-sentinel")
-    rows = a2ui(events)[-1]["updateDataModel"]["value"]["rows"]
-    assert any("SENTINEL" in r["trader"] for r in rows)  # the sentinel trader is a grid row...
-    _, events = agui("Explique ma sélection", "t-sentinel", state=selection(("EQ-PAR-03", "Zoe-SENTINEL-7f3a")))
-    assert "SENTINEL" in explained(events)["title"]  # ...and the selected, explained one
+    rows = httpx.post(
+        f"http://127.0.0.1:{PORTS['app_api']}/api/compute", json={"measures": ["pnl_daily"], "groupBy": ["desk"]}
+    )
+    assert "SENTINEL" in rows.text  # the sentinel trader is a row the browser gets...
+    selection = [{"book": "EQ-PAR-03", "trader": "Zoe-SENTINEL-7f3a"}]
+    state = page_state("pnl-desk", selection=selection)
+    seen = []
+    for question in ("combien fait le PnL jour par desk ?", "passe en graphique, par trader", "Explique ma sélection"):
+        _, events = agui(question, "t-sentinel", state=state)
+        seen += events
+    assert deltas(seen)[-1][0]["value"]["total"] == 10  # ...and the selected, explained line
     with open(log, encoding="utf-8") as f:
         f.seek(offset)
         requests = f.read()
-    assert requests.count("\n") >= 6  # 2 model calls per question: tool call, then answer
-    assert "SENTINEL" not in requests  # ...but no LLM request ever contained it
+    assert requests.count("\n") >= 6  # model calls happened...
+    assert "SENTINEL" not in requests  # ...but no prompt and no tool result ever contained it
+    assert "SENTINEL" not in json.dumps([e for e in seen if e["type"] in ("STATE_DELTA", "TOOL_CALL_RESULT")])
+    for agent_log in ("orch.log", "data.log"):
+        assert "SENTINEL" not in (services / agent_log).read_text(), agent_log

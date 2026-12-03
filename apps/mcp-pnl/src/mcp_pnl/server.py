@@ -27,10 +27,10 @@ async def app_api(ctx: Context, tool: str, path: str, body: dict | None = None) 
         response = await (http.get(path) if body is None else http.post(path, json=body))
     ms = round((time.perf_counter() - start) * 1000)
     if response.status_code in (400, 404):  # a business error (unknown book...): its message reaches the caller
-        log.warning("mcp.tool.error", tool=tool, error=response.json()["detail"], args=body)
+        log.warning("mcp.tool.error", tool=tool, error=response.json()["detail"], args=sorted(body or {}))
         raise ToolError(response.json()["detail"])
     response.raise_for_status()
-    log.info("mcp.tool", tool=tool, ms=ms, args=body)
+    log.info("mcp.tool", tool=tool, ms=ms, args=sorted(body or {}))  # names only: lines carry traders
     return response.json()
 
 

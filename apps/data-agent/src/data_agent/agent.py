@@ -97,7 +97,8 @@ class PnlDataAgent(BaseAgent):
         bind_trace(trace)
         query = read_data_part(ctx.user_content)
         if query is not None:
-            log.info("a2a.task", path="compute (sans LLM)", query=query)
+            # Keys only: an explain query carries book and trader names, which stay out of every agent log.
+            log.info("a2a.task", path="compute (sans LLM)", query=sorted(query))
             try:
                 result = await compute(query)
             except ValueError as exc:  # a business error goes back as data, so the caller can tell the user why

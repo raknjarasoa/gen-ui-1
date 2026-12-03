@@ -528,15 +528,11 @@ name = "contracts"
 version = "0.1.0"
 source = { editable = "libs/contracts" }
 dependencies = [
-    { name = "jsonpatch" },
     { name = "pydantic" },
 ]
 
 [package.metadata]
-requires-dist = [
-    { name = "jsonpatch" },
-    { name = "pydantic" },
-]
+requires-dist = [{ name = "pydantic" }]
 
 [[package]]
 name = "cryptography"
@@ -1658,6 +1654,7 @@ dependencies = [
     { name = "fastapi" },
     { name = "google-adk", extra = ["a2a"] },
     { name = "httpx" },
+    { name = "jsonpatch" },
     { name = "litellm" },
     { name = "py-common" },
     { name = "py-replay" },
@@ -1671,6 +1668,7 @@ requires-dist = [
     { name = "fastapi" },
     { name = "google-adk", extras = ["a2a"] },
     { name = "httpx" },
+    { name = "jsonpatch" },
     { name = "litellm" },
     { name = "py-common", editable = "libs/py-common" },
     { name = "py-replay", editable = "libs/extras/py-replay" },
