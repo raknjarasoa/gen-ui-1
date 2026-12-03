@@ -17,3 +17,10 @@ Le LLM produit un **ViewSpec** court et validé (`libs/catalog`). Un builder dé
 ## Conséquences
 - Le ViewSpec est dupliqué en Python (source) et en TypeScript (miroir). Un exemple commun
   (`view-spec.example.json`) est vérifié par les deux suites de tests.
+
+## Précision (03/12/2026, plan v5) : le builder, c'est le wizard
+Le ViewSpec a disparu avec A2UI (ADR-008), la décision reste : le code qui produit la config complète vit côté
+Angular. L'agent écrit l'intention que le wizard de l'application produit déjà (`WizardModel`, `libs/contracts`),
+et `configFromWizard` (`libs/web-widgets/src/wizard.ts`) en fait la config sauvegardée (partie visuelle +
+`gridConfig`). Les builders (`build-*.ts`) la traduisent en options AG Grid et Highcharts, avec les réglages nommés
+de `Presentation`. Contrats Python et miroir TypeScript, vérifiés sur `libs/contracts/agent-state.example.json`.

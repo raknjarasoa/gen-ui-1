@@ -16,3 +16,8 @@ data-agent passait par un LLM pour chaque calcul :
 ## Conséquences
 - Un seul appel LLM par question de chiffres (latence plus faible avec un modèle on-prem).
 - A2A reste démontré dans les deux formes : données structurées et délégation en langage naturel.
+
+## Mise à jour (03/12/2026, plan v5)
+Le data-agent renvoie des **totaux, plus de lignes** : le DataPart `{measures, group_by, filters, as_of}` appelle
+l'outil MCP `pnl_totals`. Les lignes ne prennent qu'un chemin, `app-api → widget` (`POST /api/compute`), et aucun
+agent n'est dessus. Le calcul a quitté `mcp-pnl` pour `apps/app-api` ; `mcp-pnl` en est la façade MCP.

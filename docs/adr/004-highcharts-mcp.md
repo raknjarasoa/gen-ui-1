@@ -6,7 +6,7 @@
 Highcharts propose des serveurs MCP (aide au développement, rendu d'images).
 
 ## Décision
-Ne pas l'utiliser au runtime. Angular rend déjà Highcharts en natif et interactif, à partir du ViewSpec.
+Ne pas l'utiliser au runtime. Angular rend déjà Highcharts en natif et interactif, à partir de la config du widget.
 
 ## Raisons
 - Ces serveurs servent un client LLM de type chat : ils renvoient des images ou des conseils.

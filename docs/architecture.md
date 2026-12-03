@@ -1,138 +1,121 @@
-# Architecture cible
+# Architecture
+
+L'application d'un côté, les agents de l'autre. L'agent **pilote** l'application : il modifie l'état de ses pages
+comme un utilisateur, il ne dessine aucun écran (ADR-008). Parcours de lecture du code : [learn.md](learn.md).
 
 ## 1. Qui parle à qui
 
 ```mermaid
 flowchart LR
-  subgraph Browser["Navigateur · apps/web (Angular 21)"]
-    CHAT[Chat] --> AGS[AgentService<br/>@ag-ui/client]
-    AGS --> R[A2uiRendererService<br/>@a2ui/angular v0.9]
-    R --> CAT["Catalogue PnL<br/>Text · Column · Kpi · PnlChart · PnlGrid · Waterfall"]
-    CAT --> B["Builders déterministes<br/>ViewSpec → AG Grid / Highcharts"]
-    INS[Inspecteur<br/>libs/extras]:::extra
+  subgraph App["L'application (stand-in de la vôtre)"]
+    W["apps/web · 4200<br/>pages Vue / Cockpit · wizard · bibliothèque<br/>LayoutStore · builders AG Grid / Highcharts"]
+    API["apps/app-api · 8103<br/>calcul DuckDB · bibliothèque<br/>layouts versionnés"]
   end
-  subgraph Orchestrator["apps/orchestrator :8100"]
-    EP["main.py<br/>endpoint AG-UI"] --> UA["agent.py<br/>ADK LlmAgent ui_agent"]
-    UA --> T["tools : show_pnl · patch_view<br/>explain_pnl · explain_selection · export_csv"]
-    T --> S["surfaces.py<br/>ViewSpec par conversation"]
-    S --> RD["render.py<br/>ViewSpec + données → A2UI"]
+  subgraph Agents["Les agents"]
+    O["apps/orchestrator · 8100<br/>LlmAgent + 12 outils<br/>copie du state · STATE_DELTA"]
+    D["apps/data-agent · 8101<br/>totaux · pnl_explainer"]
+    M["apps/mcp-pnl · 8102<br/>façade MCP de app-api"]
   end
-  subgraph Data["apps/data-agent :8101"]
-    DA["PnlDataAgent (ADK BaseAgent)"] -->|DataPart| DET["calcul : sans LLM"]
-    DA -->|question texte| EXP["pnl_explainer<br/>ADK LlmAgent"]
-  end
-  subgraph MCP["apps/mcp-pnl :8102"]
-    TOOLS["semantic_layer · compute_pnl · pnl_explain"] --> DB[(DuckDB<br/>data/*.csv)]
-  end
-  AGS -- "AG-UI POST /agui → SSE" --> EP
-  EP -- "CUSTOM a2ui" --> AGS
-  S -- "A2A DataPart (requête)" --> DA
-  T -- "A2A TextPart (question)" --> DA
-  DET -- MCP --> TOOLS
-  EXP -- "MCP (outils agrégés seulement)" --> TOOLS
-  classDef extra stroke-dasharray: 5 5
+  W -- "REST /api : lignes, layouts" --> API
+  W -- "AG-UI : message + state" --> O
+  O -- "STATE_DELTA · outils C · texte" --> W
+  O -- "A2A" --> D
+  D -- "MCP" --> M
+  M -- "HTTP : totaux, explain" --> API
+  O -. "REST : bibliothèque, pages" .-> API
+  O -. LLM .-> L[(LLM)]
+  D -. LLM .-> L
 ```
+
+| Service | Rôle | Fichiers d'entrée |
+|---|---|---|
+| `apps/web` | les pages, le LayoutStore (seul point d'entrée des modifications), le client AG-UI | `layout.store.ts`, `agent.service.ts` |
+| `apps/app-api` | le backend de l'app : calcul, bibliothèque, versions de layout | `main.py`, `layouts.py`, `pnl.py` |
+| `apps/orchestrator` | l'endpoint AG-UI et l'agent qui pilote | `main.py`, `agent.py`, `agent_state.py` |
+| `apps/data-agent` | A2A : totaux sans LLM, explications par un LLM | `agent.py` |
+| `apps/mcp-pnl` | la porte MCP des agents vers app-api | `server.py` |
+| `libs/contracts` | `WizardModel`, `Presentation`, `AgentState` (Pydantic, schéma, exemple partagé) | `widget.py`, `agent_state.py` |
+| `libs/web-widgets` | miroir TypeScript, wizard en fonctions pures, builders | `contracts.ts`, `wizard.ts`, `build-*.ts` |
 
 Règles qui rendent le tout lisible :
 
-- **Un protocole = un rôle.** AG-UI transporte, A2UI décrit l'écran, A2A délègue, MCP donne accès aux données.
-- **Seul l'orchestrateur parle « UI ».** Le data-agent renvoie des chiffres, jamais d'A2UI.
-- **Le LLM écrit une intention (ViewSpec), du code écrit la config.** Les fonctions AG Grid (formatters) restent
-  dans le navigateur.
-- **Les lignes ne passent jamais par un LLM.** Elles voyagent MCP → A2A (DataPart) → A2UI (data model).
-  Le LLM ne voit que des totaux, et la sélection de la grille reste dans le state AG-UI. Prouvé par le test
-  sentinelle. Il voit en revanche l'intention : le ViewSpec, y compris les filtres que l'utilisateur a choisis.
-- **Un run à la fois par conversation.** Un verrou par thread côté orchestrateur, et seul le dernier run met à
-  jour l'écran côté navigateur : le dernier clic gagne.
+- **Un protocole = un rôle.** AG-UI relie le navigateur à l'agent (messages, état, événements), A2A délègue d'agent à
+  agent, MCP donne aux agents l'accès au backend, REST sert l'application.
+- **Les lignes ne prennent qu'un chemin** : `app-api → widget`. Aucun agent n'est dessus, pas même l'orchestrateur.
+  Le LLM voit des totaux, des ids et l'intention des widgets ; la sélection de la grille est lue par du code.
+  Prouvé par le test sentinelle (`tests/test_backend_e2e.py`).
+- **L'agent écrit la sortie du wizard**, jamais une config AG Grid ou Highcharts : `configFromWizard` la produit,
+  côté Angular (ADR-002).
+- **L'utilisateur gagne.** Chaque `STATE_DELTA` touche un widget et commence par `test rev` ; une édition manuelle
+  pendant le run fait refuser ce delta-là, et l'agent l'apprend au message suivant.
+- **Un run à la fois par conversation** (verrou côté orchestrateur) ; côté navigateur, un nouveau message annule le
+  run en cours.
 
-## 2. Une requête de bout en bout
+## 2. Une requête de bout en bout : « passe en graphique, par trader »
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant W as Angular
-  participant O as Orchestrator
+  participant W as Angular (LayoutStore)
+  participant O as Orchestrateur
   participant L as LLM (ou replay)
-  participant D as Data agent
-  participant M as MCP PnL
-  W->>O: AG-UI RunAgentInput « PnL d'hier par desk »
-  O->>L: question + schéma ViewSpec (tool show_pnl)
-  L-->>O: show_pnl(spec)
-  O->>D: A2A message/send · DataPart {measures, dimensions, filters}
-  D->>M: compute_pnl (sans LLM)
-  M-->>D: lignes + totaux + méta
-  D-->>O: artifact A2A (DataPart)
-  O-->>W: SSE CUSTOM a2ui : createSurface, updateComponents, updateDataModel
-  O->>L: résumé (totaux seulement)
-  L-->>O: phrase de réponse
-  O-->>W: SSE TEXT_MESSAGE_*
-  Note over W: Builders → KPI · Highcharts · AG Grid
-  W->>O: clic sur une barre → forwardedProps.a2uiAction drill
-  O->>D: A2A (filtre + regroupement suivant), aucun appel LLM
-  O-->>W: CUSTOM a2ui : updateDataModel (racine)
+  participant A as app-api
+  W->>O: AG-UI POST /agui · message + state (AgentState projeté du store)
+  O->>L: message + contexte court (page, nombre de widgets)
+  L-->>O: find_widgets("")
+  O-->>L: w-1 : titre, display, wizard
+  L-->>O: update_widgets(["w-1"], [display→chart, /wizard/groupBy→[trader]])
+  Note over O: patch de la copie · validation WidgetState · plus petit patch
+  O-->>W: SSE TOOL_CALL_* puis STATE_DELTA [test rev, replace display, replace groupBy/0]
+  Note over W: store.applyAgent : configFromWizard, état d'avant gardé (annuler)
+  W->>A: POST /api/compute (le gridConfig a changé)
+  A-->>W: lignes au grain book × trader
+  Note over W: builder Highcharts → graphique par trader
+  L-->>O: une phrase
+  O-->>W: SSE TEXT_MESSAGE_* · RUN_FINISHED
 ```
 
-Chaque flèche produit une ligne de log `<protocole>.<action>` avec le même `trace_id` (= `runId` AG-UI) :
+Chaque étape laisse une ligne de log `<protocole>.<action>` avec le même `trace_id` (= `runId` AG-UI), qui passe dans
+les métadonnées A2A puis dans l'en-tête `x-trace-id` vers MCP et app-api :
 
 ```
-20:15:43 [info] agui.run.start   service=orchestrator trace_id=bbd1d250 thread=…
-20:15:43 [info] a2a.send         service=orchestrator trace_id=bbd1d250 to=data-agent kind=query
-20:15:43 [info] a2a.task         service=data-agent   trace_id=bbd1d250 path='compute (sans LLM)'
-20:15:43 [info] mcp.tool         service=mcp-pnl      trace_id=bbd1d250 tool=compute_pnl rows=24 ms=24
-20:15:43 [info] a2ui.emit        service=orchestrator trace_id=bbd1d250 messages=3
+[info] agui.run.start    service=orchestrator trace_id=5dc031a6 thread=…
+[info] agui.tool_call    service=orchestrator trace_id=5dc031a6 tool=update_widgets
+[info] agui.state_delta  service=orchestrator trace_id=5dc031a6 ops=['test /widgets/w-1/rev', …]
+[info] a2a.send          service=orchestrator trace_id=5dc031a6 to=data-agent kind=query
+[info] mcp.tool          service=mcp-pnl      trace_id=5dc031a6 tool=pnl_totals ms=12
+[info] api.request       service=app-api      trace_id=5dc031a6 method=POST path=/api/totals status=200
 ```
 
-Le `trace_id` passe dans les métadonnées A2A (`SendMessageRequest.metadata`) puis dans l'en-tête HTTP
-`x-trace-id` vers MCP. `LOG_FORMAT=json` donne les mêmes lignes en JSON.
+Dans le navigateur, l'inspecteur montre les mêmes étapes : canal `ag-ui` (chaque événement), `state` (chaque delta,
+appliqué ou refusé), `action` (chaque outil C exécuté).
 
-## 3. Du ViewSpec à l'écran (qui porte le GridConfig)
+## 3. Les flux
 
-```mermaid
-flowchart LR
-  SL["Data agent / MCP<br/>semantic layer : mesures, dims, libellés"] --> LLM["UI agent (LLM)<br/>écrit ou patche le ViewSpec"]
-  LLM --> V["Validation Pydantic<br/>libs/catalog"]
-  V -- "erreur → renvoyée au LLM" --> LLM
-  V -- "A2UI data model /view" --> BLD["Builder Angular<br/>build-grid-options.ts · build-chart-options.ts"]
-  SL -- "méta : libellés, devise" --> BLD
-  BLD --> G[AG Grid Enterprise]
-  BLD --> H[Highcharts]
-```
+| Flux | Ce qui se passe |
+|---|---|
+| Modifier un widget | `update_widgets` → `agent_state.patch_widget` → `STATE_DELTA` → `store.applyAgent` → le widget rappelle `/api/compute` si son `gridConfig` a changé |
+| Ajouter, retirer | `search_library` + `add_widget(ref)` ou `add_widget(wizard)` → `add /widgets/w-…` + `add /order/-` ; `remove_widgets` → `test rev` + `test /order/i` + `remove` |
+| Conflit | l'utilisateur bascule w-1 pendant le run : `rev` change, le delta de l'agent échoue sur `test rev`, le store le note dans `conflicts`, l'agent le lit au message suivant |
+| Annuler l'action de l'agent | à chaque delta appliqué, le store garde l'état d'avant des widgets touchés ; un clic les restaure tous ; un nouveau run efface cette mémoire |
+| Drill, sans agent | clic sur une barre → `drillDown` (filtre + niveau suivant) → `store.edit` : une édition manuelle, aucun serveur d'agent sollicité |
+| Citer un chiffre | `get_totals(id)` → A2A → data-agent (sans LLM) → MCP `pnl_totals` → `/api/totals`, au même grain que la grille |
+| Expliquer | `explain_pnl` (TextPart, LLM du data-agent) ou `explain_selection` (DataPart, sans LLM) → `add /explain` → waterfall |
+| Enregistrer, naviguer, exporter | outils C : le serveur vérifie, le navigateur exécute le même code que le bouton (`store.save`, routeur, export AG Grid) |
 
-```json
-{ "views": ["kpi", "chart", "grid"], "measures": ["pnl_daily"], "groupBy": ["desk"],
-  "filters": { "desk": ["Equity Derivatives"] }, "chart": { "type": "column", "x": "desk", "y": "pnl_daily" } }
-```
-
-Exemple partagé et testé des deux côtés : `libs/catalog/view-spec.example.json`. Schéma JSON :
-`libs/catalog/view-spec.schema.json` (exporté depuis Pydantic). Variante « builder côté back » : ADR-003.
-
-## 4. Snapshot puis patch
-
-| Changement | Messages A2UI | Exemple |
-|---|---|---|
-| Premier écran | `createSurface` + `updateComponents` + `updateDataModel` | « PnL d'hier par desk » |
-| Données ou vue | **un seul** `updateDataModel` à la racine : vue + lignes + totaux | filtre, regroupement, mesure |
-| Vues affichées (`views`) | `updateComponents` (mêmes ids) + `updateDataModel` | « tableau seul » |
-| Nouvel écran | `createSurface` | PnL explain (`surfaceId: explain`) |
-
-Le LLM modifie la vue avec `patch_view([...])` (JSON Patch RFC 6902). Le serveur applique le patch au ViewSpec de
-**cette** conversation, valide le ViewSpec complet (mesures uniques, champs connus), recalcule une fois, puis publie.
-Côté navigateur, une nouvelle action annule le run en cours (`abortRun`) : le dernier clic gagne.
-Les totaux sont la somme des lignes arrondies au centime : KPI, grille et graphique tombent toujours juste.
-Une ligne sans cours sur la période (jour, MTD ou YTD) est listée avec sa date et rend le total partiel.
-
-## 5. Où vit quoi
+## 4. Où vit quoi
 
 ```
-apps/web                 Angular 21 : chat, surfaces A2UI, client AG-UI
-apps/orchestrator        endpoint AG-UI + agent UI (ADK) + rendu A2UI
-apps/data-agent          serveur A2A (ADK to_a2a) : calcul déterministe + explainer LLM
-apps/mcp-pnl             serveur MCP (FastMCP/MCPServer) + calcul PnL DuckDB
-libs/catalog             ViewSpec (Pydantic) + schéma JSON + exemple partagé
-libs/web-genui           composants du catalogue + builders AG Grid / Highcharts
-libs/py-common           config, logs structlog, fabrique de modèle LLM
-libs/extras/py-replay    bonus : LLM de replay / record
+apps/web                  Angular 21 : pages, LayoutStore, widgets, wizard, bibliothèque, chat, client AG-UI
+apps/app-api              FastAPI : calcul PnL (DuckDB), bibliothèque, versions de layout (seed/)
+apps/orchestrator         endpoint AG-UI + agent ADK qui pilote (outils, copie du state, STATE_DELTA)
+apps/data-agent           serveur A2A (ADK to_a2a) : totaux sans LLM + explainer LLM
+apps/mcp-pnl              serveur MCP : façade HTTP de app-api (totaux, explain, semantic layer)
+libs/contracts            WizardModel, Presentation, AgentState (Pydantic) + schéma JSON + exemple partagé
+libs/web-widgets          miroir TS des contrats, wizard.ts, builders AG Grid / Highcharts, formats
+libs/py-common            config, logs structlog, fabrique de modèle LLM
+libs/extras/py-replay     bonus : LLM de replay / record
 libs/extras/web-inspector bonus : inspecteur de protocole
-data/                    fixture (210 EUR) et générateur du jeu de démo
-tests/                   E2E backend (3 services réels, replay)
+data/                     fixture (210 EUR) et générateur du jeu de démo
+tests/                    E2E backend (4 services réels, replay)
 ```

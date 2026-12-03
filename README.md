@@ -1,29 +1,33 @@
-# Generative UI de référence · PnL
+# Piloter une application depuis le chat · PnL
 
-Un agent répond à une question sur le PnL avec **une interface** (KPI, graphique Highcharts, grille AG Grid)
-au lieu d'un texte. Projet volontairement petit pour comprendre, de bout en bout :
+Un agent **pilote une application de reporting PnL existante** : il bascule un widget en graphique, en ajoute un
+depuis la bibliothèque, en crée un comme le wizard, règle tooltips et axes, explique une perte, enregistre le layout.
+Il ne dessine aucun écran : il modifie l'état de l'application, comme un utilisateur, et un clic annule son action.
+Projet volontairement petit pour comprendre, de bout en bout :
 
 | Brique | Rôle | Où regarder |
 |---|---|---|
-| **AG-UI** | le tuyau agent ↔ navigateur (événements SSE) | `apps/orchestrator/src/orchestrator/main.py`, `apps/web/src/app/agent.service.ts` |
-| **A2UI** | le contenu de l'interface (JSON déclaratif v0.9.1) | `apps/orchestrator/src/orchestrator/render.py` |
-| **Catalogue** | la liste blanche des composants affichables | `libs/web-genui/src/catalog.ts`, `libs/catalog` |
-| **A2A** | agent ↔ agent (Agent Card, message/send) | `apps/orchestrator/src/orchestrator/a2a_client.py`, `apps/data-agent` |
-| **MCP** | agent ↔ outils de données | `apps/mcp-pnl/src/mcp_pnl/server.py` |
-| **ViewSpec** | l'intention écrite par le LLM, transformée par du code en config AG Grid / Highcharts | `libs/catalog`, `libs/web-genui/src/build-*.ts` |
+| **AG-UI** | navigateur ↔ agent : message + état de la page à l'aller, `STATE_DELTA` au retour | `apps/web/src/app/agent.service.ts`, `apps/orchestrator/src/orchestrator/main.py` |
+| **LayoutStore** | le seul point d'entrée des modifications de la page (clic, wizard, agent) | `apps/web/src/app/layout.store.ts` |
+| **Contrats** | ce que l'agent voit (`AgentState`) et peut écrire (`WizardModel`, `Presentation`) | `libs/contracts`, `libs/web-widgets/src/contracts.ts` |
+| **Wizard** | intention ⇄ config sauvegardée, la même pour l'utilisateur et l'agent | `libs/web-widgets/src/wizard.ts` |
+| **A2A** | agent ↔ agent : totaux et explications | `apps/orchestrator/src/orchestrator/a2a_client.py`, `apps/data-agent` |
+| **MCP** | la porte des agents vers le backend de l'app | `apps/mcp-pnl/src/mcp_pnl/server.py` → `apps/app-api` |
 
 ```mermaid
 flowchart LR
   U([Utilisateur]) --> W["apps/web<br/>Angular 21 :4200"]
-  W -- "AG-UI (POST + SSE)<br/>A2UI dans CUSTOM" --> O["apps/orchestrator<br/>agent UI (ADK) :8100"]
+  W -- "REST /api" --> API["apps/app-api<br/>backend de l'app :8103"]
+  W -- "AG-UI (POST + SSE)<br/>state · STATE_DELTA" --> O["apps/orchestrator<br/>agent (ADK) :8100"]
   O -- "A2A" --> D["apps/data-agent<br/>ADK :8101"]
-  D -- "MCP" --> M["apps/mcp-pnl<br/>DuckDB :8102"]
-  O -. LLM .-> L[(LLM on-prem<br/>API OpenAI)]
+  D -- "MCP" --> M["apps/mcp-pnl<br/>façade :8102"]
+  M -- "HTTP" --> API
+  O -. LLM .-> L[(LLM<br/>API OpenAI)]
   D -. LLM .-> L
 ```
 
-Détails : [docs/architecture.md](docs/architecture.md) · concepts : [docs/concepts.md](docs/concepts.md) ·
-décisions : [docs/adr](docs/adr) · plan validé : [docs/plan-v4.html](docs/plan-v4.html).
+Lire le code dans l'ordre d'une requête : [docs/learn.md](docs/learn.md) · architecture :
+[docs/architecture.md](docs/architecture.md) · décisions : [docs/adr](docs/adr) · plan : [docs/plan-v5.html](docs/plan-v5.html).
 
 ## Démarrer
 
@@ -32,11 +36,13 @@ Prérequis : Node 24 (avec son npm 10+), [uv](https://docs.astral.sh/uv/), Googl
 ```bash
 npm install
 uv sync --all-packages
-npm run dev        # nx run-many -t serve --parallel=4 : web, orchestrator, data-agent, mcp-pnl
+npm run dev        # nx run-many -t serve --parallel=5 : web, app-api, orchestrator, data-agent, mcp-pnl
 ```
 
-Ouvrir http://localhost:4200 et cliquer une suggestion. Le bouton **Inspecteur** montre chaque
-événement AG-UI, chaque message A2UI et chaque action.
+Ouvrir http://localhost:4200 : la Vue « PnL par desk », le « Cockpit Equity » et un cockpit de 200 widgets.
+L'application marche seule (wizard, bibliothèque, drill, versions de layout) ; le chat à droite la pilote, et ses
+suggestions rejouent les scénarios de démo. Le bouton **Inspecteur** montre chaque événement AG-UI, chaque
+`STATE_DELTA` (appliqué ou refusé) et chaque action exécutée par le navigateur.
 
 Par défaut tout tourne **sans serveur LLM** (`LLM_MODE=replay`) : seules les réponses du modèle sont
 rejouées depuis `apps/*/cassettes/*.json`. Les protocoles, le calcul DuckDB et le navigateur tournent vraiment.
@@ -60,13 +66,14 @@ modèle). `LLM_MODE=record` utilise le vrai modèle et enregistre ses réponses 
 ## Tester
 
 ```bash
-npm test           # nx run-many -t test : pytest (Python), vitest (builders Angular), E2E backend
+npm test           # nx run-many -t test : pytest, vitest (contrats, builders, LayoutStore), E2E backend
 npm run lint       # ruff + prettier
-npm run e2e        # Playwright : les 4 services sur la fixture, parcours complet dans Chrome
+npm run e2e        # Playwright : les 5 services sur la fixture, l'app seule puis les scénarios du chat
 ```
 
-Le test E2E backend (`tests/test_backend_e2e.py`) vérifie notamment qu'une valeur **sentinelle** présente
-dans les lignes de la fixture n'apparaît dans **aucune** requête envoyée aux LLM.
+Le test E2E backend (`tests/test_backend_e2e.py`) vérifie notamment qu'un trader **sentinelle**, présent dans les
+lignes de la fixture et sélectionné dans la grille, n'apparaît dans aucune requête aux LLM, aucun résultat d'outil,
+aucun `STATE_DELTA` ni aucun log d'agent.
 
 ## Ports
 
@@ -76,8 +83,9 @@ dans les lignes de la fixture n'apparaît dans **aucune** requête envoyée aux 
 | orchestrator (AG-UI) | 8100 | `ORCHESTRATOR_PORT` |
 | data-agent (A2A) | 8101 | `DATA_AGENT_PORT`, `DATA_AGENT_URL` |
 | mcp-pnl (MCP) | 8102 | `MCP_PORT`, `MCP_URL` |
+| app-api (REST) | 8103 | `APP_API_PORT`, `APP_API_URL` |
 
-Les tests utilisent 8200-8202 (pytest) et 8300-8302 + 4300 (Playwright) pour tourner à côté de `npm run dev`.
+Les tests utilisent 8200-8203 (pytest) et 8300-8303 + 4300 (Playwright) pour tourner à côté de `npm run dev`.
 
 ## Licences
 

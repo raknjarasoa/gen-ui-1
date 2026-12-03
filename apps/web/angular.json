@@ -30,10 +30,7 @@
             "outputPath": "../../dist/apps/web",
             "define": {
               "AG_GRID_LICENSE_KEY": "''"
-            },
-            "allowedCommonJsDependencies": [
-              "validate-color"
-            ]
+            }
           },
           "configurations": {
             "production": {

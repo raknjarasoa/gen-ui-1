@@ -1,6 +1,7 @@
 # ADR-003 · Explorer un builder de GridConfig côté back
 
-**Statut** : à explorer plus tard
+**Statut** : écarté (03/12/2026) · voir ADR-002 précisé : la config est produite par le code du wizard, côté
+Angular ; la réécrire côté serveur ferait une double implémentation à garder alignée.
 
 ## Idée
 Exposer le builder comme tool `build_view(spec)` côté serveur ; le front reçoit un GridConfig JSON où les

@@ -15,3 +15,9 @@ Le plan prévoyait l'adaptateur `ag_ui_adk`. Il fallait aussi faire voyager l'A2
 ## Raisons
 - Chaque événement du protocole est lisible et journalisé : c'est un projet de référence.
 - Un résultat d'outil normal repasserait dans le prompt suivant : les lignes de PnL fuiraient vers le LLM.
+
+## Mise à jour (03/12/2026, plan v5)
+L'endpoint écrit à la main reste : chaque événement est toujours visible et journalisé. Le `CUSTOM a2ui` et la
+boîte d'envoi `surfaces.py` disparaissent avec A2UI (ADR-008). La boîte d'envoi est désormais celle du run
+(`agent_state.py`) : elle contient des `STATE_DELTA`, un par widget, émis juste après chaque outil. Le résultat
+d'outil rendu au LLM ne contient toujours que des totaux et des ids.
