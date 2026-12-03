@@ -46,7 +46,8 @@ def _add(page: dict, name: str, widgets: list[dict], order: list[str]) -> int:
 
 def load() -> None:
     LAYOUTS.clear()
-    seeds = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((SEED / "layouts").glob("*.json"))]
+    seeds = [json.loads(p.read_text(encoding="utf-8")) for p in (SEED / "layouts").glob("*.json")]
+    seeds.sort(key=lambda s: (s["kind"] != "vue", s["id"]))  # the Vue first, then the cockpits
     for seed in [*seeds, stress()]:
         page = {"id": seed["id"], "kind": seed["kind"], "title": seed["title"], "versions": []}
         _add(page, "initiale", seed["widgets"], [w["id"] for w in seed["widgets"]])

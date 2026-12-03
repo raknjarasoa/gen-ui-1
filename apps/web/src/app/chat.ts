@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
-import { PnlGridState } from '@genui/web-widgets';
 import { AgentService } from './agent.service';
+import { LayoutStore } from './layout.store';
 
 const SUGGESTIONS = [
   'PnL d’hier par desk',
@@ -19,7 +19,7 @@ const SUGGESTIONS = [
 })
 export class Chat {
   protected readonly agent = inject(AgentService);
-  protected readonly grid = inject(PnlGridState);
+  protected readonly store = inject(LayoutStore);
   protected readonly suggestions = SUGGESTIONS;
   protected readonly draft = signal('');
   private readonly log = viewChild.required<ElementRef<HTMLElement>>('log');

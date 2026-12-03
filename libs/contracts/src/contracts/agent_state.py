@@ -23,10 +23,11 @@ class WidgetState(BaseModel):
     def _consistent(self) -> "WidgetState":
         if self.display == "chart" and self.wizard.type == "table":
             raise ValueError("un widget de type table ne s'affiche qu'en grille")
-        known = {*self.wizard.groupBy, *self.wizard.measures}
+        # A filtered dimension stays known: a drill turns the grouping dimension into a filter.
+        known = {*self.wizard.groupBy, *self.wizard.measures, *self.wizard.filters}
         unknown = [f for f in self.presentation.fields() if f not in known]
         if unknown:
-            raise ValueError(f"presentation cite {unknown}, absents de groupBy et measures")
+            raise ValueError(f"presentation cite {unknown}, absents de groupBy, measures et filters")
         return self
 
 

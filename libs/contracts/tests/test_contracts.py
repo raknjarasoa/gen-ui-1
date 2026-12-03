@@ -78,6 +78,8 @@ def test_presentation_only_names_fields_of_the_widget():
     with pytest.raises(ValidationError, match="book"):
         WidgetState.model_validate(widget(presentation={"grid": {"pinned": ["book"]}}))
     WidgetState.model_validate(widget(presentation={"tooltip": {"lines": [{"field": "desk"}]}}))
+    drilled = {**WIZARD, "groupBy": ["book"], "filters": {"desk": ["Equity Cash"]}}
+    WidgetState.model_validate(widget(wizard=drilled, presentation={"tooltip": {"lines": [{"field": "desk"}]}}))
 
 
 def test_order_lists_exactly_the_widgets():

@@ -1,0 +1,55 @@
+@if (config(); as c) {
+  <header class="head">
+    <h3 class="title" [title]="c.title">{{ c.title }}</h3>
+    <div class="tools">
+      @if (c.visual.type === 'chart') {
+        <div class="switch" role="group" aria-label="Affichage">
+          <button type="button" [attr.aria-pressed]="c.visual.display === 'grid'" (click)="show('grid')">Grille</button>
+          <button type="button" [attr.aria-pressed]="c.visual.display === 'chart'" (click)="show('chart')">
+            Graphique
+          </button>
+        </div>
+      }
+      @if (c.visual.display === 'grid') {
+        <button type="button" class="ghost" (click)="exportCsv()">CSV</button>
+      }
+      <button type="button" class="ghost" (click)="store.wizard.set({ id: c.id })">Modifier</button>
+      @if (store.draft()?.page?.kind === 'cockpit') {
+        <button type="button" class="ghost" [attr.aria-label]="'Retirer ' + c.title" (click)="store.remove(c.id)">
+          ✕
+        </button>
+      }
+    </div>
+  </header>
+
+  <div class="body">
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    } @else if (c.visual.display === 'chart') {
+      <div #chart class="chart" data-testid="chart"></div>
+    } @else {
+      <ag-grid-angular
+        class="grid"
+        data-testid="grid"
+        [theme]="theme"
+        [loading]="false"
+        (gridReady)="onGridReady($event.api)"
+        (selectionChanged)="onSelection()"
+      />
+    }
+    @if (!view() && !error()) {
+      <div class="loading" aria-hidden="true"></div>
+    }
+  </div>
+
+  @if (view(); as v) {
+    <footer class="foot">
+      <span>Séance du {{ v.data.as_of.split('-').reverse().join('/') }}</span>
+      @if (v.data.missing.length) {
+        <span class="missing" [title]="missingText(v.data)">
+          ⚠ {{ v.data.missing.length }} ligne(s) sans cours : total partiel
+        </span>
+      }
+    </footer>
+  }
+}

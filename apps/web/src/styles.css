@@ -17,7 +17,9 @@
   --neg: #c0362c;
   --neg-soft: #fbe9e7;
   --warn: #9a6700;
+  --warn-soft: #fbf1dc;
   --shadow: 0 1px 2px rgb(16 24 40 / 0.06);
+  --shadow-lg: 0 12px 32px rgb(16 24 40 / 0.16);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -35,7 +37,9 @@
     --neg: #ff7a6e;
     --neg-soft: #3a1d1a;
     --warn: #e3b341;
+    --warn-soft: #3a2f14;
     --shadow: none;
+    --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.5);
   }
 }
 
@@ -66,77 +70,132 @@ body {
   outline-offset: 2px;
 }
 
-/* ---- A2UI generated surfaces ---- */
-a2ui-v09-surface h3,
-a2ui-v09-surface .a2ui-text {
-  margin: 0 0 4px;
+/* ---- Buttons, chips and dialogs shared by the page, the wizard and the library ---- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-.kpis {
+.btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.btn.primary:hover:not(:disabled) {
+  color: var(--on-accent);
+  filter: brightness(1.08);
+}
+
+.btn.ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin: 8px 0 4px;
+  gap: 6px;
 }
 
-.kpi {
-  display: grid;
-  gap: 4px;
-  min-width: 180px;
-  padding: 12px 16px;
-  border-radius: 12px;
-  background: var(--surface-2);
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
 }
 
-.kpi-label {
+.chip.small {
+  padding: 4px 8px;
   font-size: 12px;
+}
+
+.chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.chip:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
 }
 
-.kpi-value {
-  font-size: 24px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  color: var(--pos);
+.chip:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
-.kpi.negative .kpi-value {
-  color: var(--neg);
+dialog.sheet {
+  width: min(640px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
 }
 
-.kpi.warning .kpi-value {
-  color: var(--warn);
+dialog.sheet[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
-.kpi-hint {
-  font-size: 12px;
-  color: var(--text-muted);
-  max-width: 280px;
+dialog.sheet::backdrop {
+  background: rgb(10 16 22 / 0.45);
 }
 
-.chart {
-  position: relative;
-  min-height: 280px;
-  margin-top: 8px;
+.sheet-head {
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border);
 }
 
-/* Generated components must be able to shrink when a side pane opens. */
-a2ui-v09-surface,
-a2ui-v09-component-host,
-genui-kpi,
-genui-pnl-chart,
-genui-pnl-grid,
-genui-waterfall {
-  display: block;
-  min-width: 0;
+.sheet-head h2 {
+  margin: 0;
+  font-size: 17px;
 }
 
-.grid {
-  display: block;
-  margin-top: 12px;
+.sheet-body {
+  overflow-y: auto;
+  padding: 20px 24px;
+}
+
+.sheet-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 24px;
+  border-top: 1px solid var(--border);
 }
 
 .pnl-negative {

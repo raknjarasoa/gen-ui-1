@@ -27,15 +27,17 @@
   @for (s of suggestions; track s) {
     <button type="button" class="chip" [disabled]="agent.running()" (click)="submit(s)">{{ s }}</button>
   }
-  @if (grid.selected().length) {
+  @if (store.selection().length) {
     <button type="button" class="chip accent" [disabled]="agent.running()" (click)="submit('Explique ma sélection')">
       Explique ma sélection
     </button>
   }
 </div>
 
-@if (grid.selected().length) {
-  <p class="selection">{{ grid.selected().length }} ligne(s) sélectionnée(s) : envoyées avec la prochaine question.</p>
+@if (store.selection().length) {
+  <p class="selection">
+    {{ store.selection().length }} ligne(s) sélectionnée(s) : envoyées avec la prochaine question.
+  </p>
 }
 
 <form class="composer" (submit)="$event.preventDefault(); submit()">

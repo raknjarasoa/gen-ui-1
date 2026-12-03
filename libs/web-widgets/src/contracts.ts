@@ -98,3 +98,18 @@ export interface WidgetConfig {
   visual: { type: WizardModel['type']; display: Display; chartType: ChartType | null; presentation: Presentation };
   gridConfig: { datasource: 'pnl'; measures: Measure[]; groupBy: Dimension[]; filters: Filters; asOf: string | null };
 }
+
+/** One row of POST /api/compute (app-api), at the book x trader grain. Only the browser ever receives rows. */
+export type PnlRow = Partial<Record<Dimension, string>> & Partial<Record<Measure, number | null>>;
+/** Labels come from the semantic layer of app-api, not from the agent. */
+export interface PnlMeta {
+  currency: string;
+  labels: Record<string, string | undefined>;
+}
+export interface ComputeResult {
+  as_of: string;
+  rows: PnlRow[];
+  totals: Partial<Record<Measure, number | null>>;
+  missing: { date: string; book: string; trader: string; instrument: string }[];
+  meta: PnlMeta;
+}

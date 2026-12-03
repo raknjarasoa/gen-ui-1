@@ -48,3 +48,24 @@ export function wizardFromConfig({ title, visual, gridConfig }: WidgetConfig): W
   const { datasource, measures, groupBy, filters, asOf } = gridConfig;
   return { type: visual.type, datasource, measures, groupBy, filters, asOf, chartType: visual.chartType, title };
 }
+
+/** Next level when the user drills into a bar. */
+const DRILL: Partial<Record<Dimension, Dimension>> = {
+  business_line: 'desk',
+  desk: 'book',
+  book: 'trader',
+  trader: 'instrument',
+};
+
+/** After a change (wizard, drill, agent): a derived title follows the widget, a title the user typed stays. */
+export function keepTitle(before: WizardModel, after: WizardModel): WizardModel {
+  const derived = before.title === defaultTitle({ ...before, title: null });
+  return derived && after.title === before.title ? { ...after, title: null } : after;
+}
+
+/** A click on "Equity Cash": filter on it and, when the widget groups by that level only, go one level down. */
+export function drillDown(model: WizardModel, dimension: Dimension, value: string): WizardModel {
+  const next = DRILL[dimension];
+  const groupBy = next && model.groupBy.join() === dimension ? [next] : model.groupBy;
+  return keepTitle(model, { ...model, filters: { ...model.filters, [dimension]: [value] }, groupBy });
+}

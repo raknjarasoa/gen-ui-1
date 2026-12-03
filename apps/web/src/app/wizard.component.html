@@ -1,0 +1,135 @@
+<dialog #dialog class="sheet" aria-labelledby="wizard-title" (close)="store.wizard.set(null)">
+  <header class="sheet-head">
+    <h2 id="wizard-title">{{ editing() ? 'Modifier le widget' : 'Nouveau widget' }}</h2>
+    <ol class="stepper">
+      @for (s of steps; track s; let i = $index) {
+        <li [class.current]="i === step()" [class.done]="i < step()" [attr.aria-current]="i === step() ? 'step' : null">
+          <span class="num">{{ i + 1 }}</span
+          >{{ s }}
+        </li>
+      }
+    </ol>
+  </header>
+
+  <div class="sheet-body">
+    @switch (step()) {
+      @case (0) {
+        <fieldset class="types">
+          <legend>Type de widget</legend>
+          <label class="type">
+            <input type="radio" name="type" [checked]="model().type === 'chart'" (change)="set({ type: 'chart' })" />
+            <b>Graphique</b><span>Bascule grille ⇄ graphique</span>
+          </label>
+          <label class="type">
+            <input type="radio" name="type" [checked]="model().type === 'table'" (change)="set({ type: 'table' })" />
+            <b>Table</b><span>Grille seule</span>
+          </label>
+        </fieldset>
+      }
+      @case (1) {
+        <label class="field">
+          <span>Source</span>
+          <select disabled>
+            <option>PnL (jour, MTD, YTD)</option>
+          </select>
+        </label>
+        @if (layer(); as l) {
+          <fieldset>
+            <legend>Mesures</legend>
+            <div class="chips">
+              @for (m of l.measures; track m.name) {
+                <label class="chip"
+                  ><input type="checkbox" [checked]="has('measures', m.name)" (change)="toggle('measures', m.name)" />{{
+                    m.label
+                  }}</label
+                >
+              }
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Regroupement</legend>
+            <div class="chips">
+              @for (d of l.dimensions; track d.name) {
+                <label class="chip"
+                  ><input type="checkbox" [checked]="has('groupBy', d.name)" (change)="toggle('groupBy', d.name)" />{{
+                    d.label
+                  }}</label
+                >
+              }
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Filtres</legend>
+            @for (d of l.dimensions; track d.name) {
+              @if (l.values[d.name]; as values) {
+                <div class="filter">
+                  <span class="filter-label">{{ d.label }}</span>
+                  <div class="chips">
+                    @for (v of values; track v) {
+                      <label class="chip small"
+                        ><input type="checkbox" [checked]="filtered(d.name, v)" (change)="toggleFilter(d.name, v)" />{{
+                          v
+                        }}</label
+                      >
+                    }
+                  </div>
+                </div>
+              }
+            }
+          </fieldset>
+        }
+      }
+      @case (2) {
+        @if (model().type === 'chart') {
+          <fieldset>
+            <legend>Type de graphique</legend>
+            <div class="chips">
+              @for (t of chartTypes; track t.type) {
+                <label class="chip">
+                  <input
+                    type="radio"
+                    name="chartType"
+                    [checked]="(model().chartType ?? 'column') === t.type"
+                    (change)="set({ chartType: t.type })"
+                  />{{ t.label }}
+                </label>
+              }
+            </div>
+          </fieldset>
+        }
+        <label class="field">
+          <span>Titre</span>
+          <input
+            [value]="model().title ?? ''"
+            [placeholder]="placeholder()"
+            (input)="set({ title: $any($event.target).value || null })"
+          />
+        </label>
+        <label class="field">
+          <span>Séance <small>(vide = dernière séance)</small></span>
+          <input
+            type="date"
+            [min]="layer()?.first_seance"
+            [max]="layer()?.last_seance"
+            [value]="model().asOf ?? ''"
+            (input)="set({ asOf: $any($event.target).value || null })"
+          />
+        </label>
+      }
+    }
+  </div>
+
+  <footer class="sheet-foot">
+    <button type="button" class="btn ghost" (click)="dialog.close()">Annuler</button>
+    @if (step() > 0) {
+      <button type="button" class="btn" (click)="step.set(step() - 1)">Précédent</button>
+    }
+    @if (step() < steps.length - 1) {
+      <button type="button" class="btn primary" [disabled]="!valid()" (click)="step.set(step() + 1)">Suivant</button>
+    } @else {
+      <button type="button" class="btn primary" [disabled]="!valid()" (click)="finish()">
+        {{ editing() ? 'Appliquer' : 'Créer le widget' }}
+      </button>
+    }
+  </footer>
+</dialog>

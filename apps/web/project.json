@@ -2,12 +2,37 @@
   "name": "web",
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
-  "tags": ["lang:ts"],
-  "implicitDependencies": ["web-widgets", "web-inspector"],
+  "tags": [
+    "lang:ts"
+  ],
+  "implicitDependencies": [
+    "web-widgets",
+    "web-inspector"
+  ],
   "targets": {
-    "serve": { "command": "ng serve", "options": { "cwd": "apps/web" } },
-    "build": { "command": "ng build", "options": { "cwd": "apps/web" }, "outputs": ["{workspaceRoot}/dist/apps/web"] },
-    "lint": { "command": "prettier --check apps/web/src apps/web/e2e" },
-    "e2e": { "command": "playwright test -c apps/web/e2e/playwright.config.ts" }
+    "serve": {
+      "command": "ng serve",
+      "options": {
+        "cwd": "apps/web"
+      }
+    },
+    "build": {
+      "command": "ng build",
+      "options": {
+        "cwd": "apps/web"
+      },
+      "outputs": [
+        "{workspaceRoot}/dist/apps/web"
+      ]
+    },
+    "lint": {
+      "command": "prettier --check apps/web/src apps/web/e2e"
+    },
+    "e2e": {
+      "command": "playwright test -c apps/web/e2e/playwright.config.ts"
+    },
+    "test": {
+      "command": "vitest run --root apps/web/src && tsc --noEmit -p apps/web/tsconfig.spec.json"
+    }
   }
 }

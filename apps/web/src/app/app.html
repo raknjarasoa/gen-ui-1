@@ -2,14 +2,19 @@
   <header class="topbar">
     <div class="brand">
       <span class="logo" aria-hidden="true">◆</span>
-      <h1>Generative UI <span>· PnL</span></h1>
+      <h1>Reporting PnL</h1>
     </div>
+    <nav class="pages" aria-label="Pages">
+      @for (p of pages(); track p.id) {
+        <a [routerLink]="['/', p.kind, p.id]" routerLinkActive="active" ariaCurrentWhenActive="page">{{ p.title }}</a>
+      }
+    </nav>
     <div class="status">
       @if (health(); as h) {
         <span class="pill" [title]="'LLM_MODE=' + h.llm_mode">LLM : {{ h.llm_mode }}</span>
         <span class="pill" [title]="'DATASET=' + h.dataset">Données : {{ h.dataset }}</span>
       } @else {
-        <span class="pill warn">Orchestrateur injoignable</span>
+        <span class="pill warn">Agent injoignable</span>
       }
       <button
         type="button"
@@ -22,27 +27,13 @@
     </div>
   </header>
 
+  <main class="canvas" aria-label="Application">
+    <router-outlet />
+  </main>
+
   <aside class="chat-pane" aria-label="Conversation avec l’agent">
     <app-chat />
   </aside>
-
-  <main class="canvas" aria-label="Interface générée">
-    @for (id of agent.surfaces(); track id) {
-      <section class="surface" [attr.data-surface]="id">
-        <a2ui-v09-surface [surfaceId]="id" />
-      </section>
-    } @empty {
-      <div class="empty">
-        <h2>L’interface apparaîtra ici</h2>
-        <ol class="steps">
-          <li><b>Vous</b> posez une question dans le chat.</li>
-          <li><b>L’agent</b> choisit des composants du catalogue (KPI, graphique, grille) : un ViewSpec.</li>
-          <li><b>Angular</b> construit AG Grid et Highcharts à partir de ce ViewSpec.</li>
-        </ol>
-        <p class="hint">Ouvrez l’inspecteur pour voir chaque événement AG-UI et message A2UI.</p>
-      </div>
-    }
-  </main>
 
   @if (inspectorOpen()) {
     <aside class="inspector-pane" aria-label="Inspecteur de protocole">

@@ -11,9 +11,11 @@ Plan complet : [plan-v5.html](plan-v5.html).
 | 1 | `libs/contracts/src/contracts/widget.py` | ce que l'agent a le droit d'écrire : `WizardModel`, `Presentation` |
 | 2 | `libs/contracts/src/contracts/agent_state.py` | ce que l'agent voit : `AgentState`, `WidgetState`, `rev` |
 | 3 | `libs/web-widgets/src/wizard.ts` | intention ⇄ config sauvegardée : `configFromWizard`, `wizardFromConfig` |
-| … | | (store, AG-UI, outils : étapes 3 à 5 du plan) |
+| 4 | `apps/web/src/app/layout.store.ts` | un seul point d'entrée pour modifier la page, `rev`, brouillon, versions |
+| … | | (AG-UI et outils : étapes 4 et 5 du plan) |
 | 9 | `apps/orchestrator/src/orchestrator/a2a_client.py` → `apps/data-agent/src/data_agent/agent.py` | A2A : l'orchestrateur délègue les totaux et les explications |
 | 10 | `apps/mcp-pnl/src/mcp_pnl/server.py` → `apps/app-api/src/app_api/main.py` | MCP, porte des agents vers le backend ; puis le backend lui-même |
+| 11 | `apps/web/src/app/widget.component.ts` + `libs/web-widgets/src/build-*.ts` | les lignes, sans agent : `/api/compute` → AG Grid ou Highcharts |
 
 ## 1 · Les contrats
 
@@ -62,4 +64,37 @@ Un appel d'outil laisse une ligne par service, avec le même `trace_id` (= `runI
 [info] a2a.task      service=data-agent   trace_id=r_1c2d path='compute (sans LLM)'
 [info] mcp.tool      service=mcp-pnl      trace_id=r_1c2d tool=pnl_totals ms=12
 [info] api.request   service=app-api      trace_id=r_1c2d method=POST path=/api/totals status=200 ms=9
+```
+
+## 3 · L'application, sans agent
+
+Routes `/vue/:id` et `/cockpit/:id` : une Vue et un Cockpit sont le même objet, un layout de widgets
+(`page.component.ts`). Tout part du **LayoutStore** (`layout.store.ts`), le seul point d'entrée des modifications :
+
+| Qui | Appelle | Effet |
+|---|---|---|
+| bascule Grille ⇄ Graphique, drill, wizard | `store.edit(id, config)` | nouveau `rev`, page « Non enregistré » |
+| bibliothèque, wizard en création | `store.add(config)` | nouvel id `w-N`, ajouté en fin de page |
+| ✕ | `store.remove(id)` | |
+| Enregistrer | `store.save(name)` | `POST /api/layouts/{id}/versions` |
+| sélecteur de version | `store.revert(n)` | le brouillon est remplacé |
+
+`rev` est un compteur unique au store, qui ne fait que croître : chaque édition manuelle (et chaque chargement)
+prend un nouveau numéro. À l'étape 5, un delta de l'agent préparé sur un ancien `rev` échouera : l'utilisateur gagne.
+Les brouillons restent en mémoire pour la session (on peut changer de page sans rien perdre) ; un rechargement les perd.
+
+Un widget (`widget.component.ts`) charge ses lignes par `POST /api/compute` **quand il arrive à l'écran**
+(IntersectionObserver) : le cockpit `stress` a 200 widgets et défile sans tâche longue. Il ne recharge que si son
+`gridConfig` change ; une bascule ou un changement de `Presentation` redessine seulement.
+
+Le drill (clic sur une barre) remplit le wizard autrement : `drillDown` ajoute le filtre et descend d'un niveau,
+puis `configFromWizard` produit la config. Aucun serveur d'agent n'est sollicité. Un titre dérivé suit le widget
+(`keepTitle`), un titre saisi reste.
+
+Les builders (`build-chart-options.ts`, `build-grid-options.ts`) traduisent `Presentation` en options : chaque nom
+de format (`format.ts`) devient une fonction, ce qui ne pourrait pas voyager en JSON.
+
+```bash
+npx vitest run --root apps/web/src         # layout.store.spec.ts : rev, ajout, retrait, enregistrer, revenir
+npx playwright test -c apps/web/e2e/playwright.config.ts   # app.spec.ts : l'app seule, de bout en bout
 ```

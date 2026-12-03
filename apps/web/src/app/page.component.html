@@ -1,0 +1,43 @@
+@if (draft(); as d) {
+  <header class="bar">
+    <div class="where">
+      <span class="kind">{{ d.page.kind === 'vue' ? 'Vue' : 'Cockpit' }}</span>
+      <h2>{{ d.page.title }}</h2>
+      <span class="state" [class.dirty]="d.dirty" data-testid="layout-state">
+        {{ d.dirty ? 'Non enregistré' : 'Version ' + d.version }}
+      </span>
+    </div>
+    <div class="actions">
+      @if (d.page.kind === 'cockpit') {
+        <app-library />
+        <button type="button" class="btn" (click)="store.wizard.set({})">Créer un widget</button>
+      }
+      <label class="versions">
+        <span class="sr-only">Version du layout</span>
+        <select #versions (change)="revert(versions.value)">
+          @for (v of d.page.versions; track v.version) {
+            <option [value]="v.version" [selected]="v.version === d.version">v{{ v.version }} · {{ v.name }}</option>
+          }
+        </select>
+      </label>
+      <button type="button" class="btn primary" popovertarget="save-version">Enregistrer</button>
+    </div>
+  </header>
+
+  <form #form id="save-version" popover class="save" (submit)="$event.preventDefault(); save(form, name.value)">
+    <label for="version-name">Nom de la version</label>
+    <input #name id="version-name" required placeholder="ex. clôture" autocomplete="off" />
+    <button type="submit" class="btn primary">Enregistrer la version</button>
+  </form>
+
+  <section class="widgets" [class.single]="d.page.kind === 'vue'" aria-label="Widgets">
+    @for (id of d.order; track id) {
+      <app-widget [id]="id" [attr.data-widget]="id" />
+    } @empty {
+      <p class="empty">Aucun widget : ajoutez-en un depuis la bibliothèque, ou créez-le.</p>
+    }
+  </section>
+} @else if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+<app-wizard />
