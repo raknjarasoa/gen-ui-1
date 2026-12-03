@@ -15,9 +15,11 @@ from pathlib import Path
 
 import httpx
 import pytest
+from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
 
 ROOT = Path(__file__).resolve().parents[1]
-PORTS = {"orchestrator": 8200, "data_agent": 8201, "mcp": 8202}  # not the dev ports, so both can run
+PORTS = {"orchestrator": 8200, "data_agent": 8201, "mcp": 8202, "app_api": 8203}  # not the dev ports, so both can run
 
 
 @pytest.fixture(scope="module")
@@ -31,11 +33,19 @@ def services(tmp_path_factory):
         "ORCHESTRATOR_PORT": str(PORTS["orchestrator"]),
         "DATA_AGENT_PORT": str(PORTS["data_agent"]),
         "MCP_PORT": str(PORTS["mcp"]),
+        "APP_API_PORT": str(PORTS["app_api"]),
+        "APP_API_URL": f"http://127.0.0.1:{PORTS['app_api']}",
         "MCP_URL": f"http://127.0.0.1:{PORTS['mcp']}/mcp",
         "DATA_AGENT_URL": f"http://127.0.0.1:{PORTS['data_agent']}",
     }
     procs = []
-    for name, module in [("mcp", "mcp_pnl.server"), ("data", "data_agent.main"), ("orch", "orchestrator.main")]:
+    services = [
+        ("api", "app_api.main"),
+        ("mcp", "mcp_pnl.server"),
+        ("data", "data_agent.main"),
+        ("orch", "orchestrator.main"),
+    ]
+    for name, module in services:
         log = open(tmp / f"{name}.log", "w")
         procs.append(subprocess.Popen([sys.executable, "-m", module], env=env, stdout=log, stderr=log, cwd=ROOT))
         if name == "mcp":
@@ -45,6 +55,7 @@ def services(tmp_path_factory):
             try:
                 httpx.get(f"http://127.0.0.1:{PORTS['orchestrator']}/health").raise_for_status()
                 httpx.get(f"http://127.0.0.1:{PORTS['data_agent']}/.well-known/agent-card.json").raise_for_status()
+                httpx.get(f"http://127.0.0.1:{PORTS['app_api']}/api/layouts").raise_for_status()
                 break
             except httpx.HTTPError:
                 time.sleep(0.5)
@@ -55,6 +66,18 @@ def services(tmp_path_factory):
         for p in procs:
             p.terminate()
             p.wait(10)
+
+
+async def test_mcp_is_a_facade_of_app_api(services):
+    """The fixture's 210 EUR, read by the browser's route (/api/compute) and by the agents' door (MCP)."""
+    query = {"measures": ["pnl_daily"], "groupBy": ["book"], "filters": {"book": ["EQ-PAR-01"]}}
+    rows = httpx.post(f"http://127.0.0.1:{PORTS['app_api']}/api/compute", json=query).json()
+    async with Client(streamable_http_client(f"http://127.0.0.1:{PORTS['mcp']}/mcp")) as mcp:
+        args = {"measures": ["pnl_daily"], "group_by": ["book"], "filters": {"book": ["EQ-PAR-01"]}}
+        result = await mcp.call_tool("pnl_totals", args)
+    totals = result.structured_content or json.loads(result.content[0].text)
+    assert rows["totals"] == totals["totals"] == {"pnl_daily": 210}
+    assert "rows" not in totals  # the agents' door only gives totals
 
 
 def agui(text: str, thread: str, **extra) -> tuple[str, list[dict]]:
@@ -150,7 +173,7 @@ def test_selection_is_explainable_and_traced(services):
     factors = {f["factor"]: f["pnl"] for f in explained(events)["factors"]}
     assert factors["delta"] == 200 and factors["new_trades"] == 10 and factors["unexplained"] == 0
     assert "210" in text_of(events)
-    for log in ("orch.log", "data.log", "mcp.log"):  # one trace id across AG-UI, A2A and MCP
+    for log in ("orch.log", "data.log", "mcp.log", "api.log"):  # one trace id across AG-UI, A2A, MCP and the backend
         assert f"trace_id={run_id}" in (services / log).read_text(), log
 
 

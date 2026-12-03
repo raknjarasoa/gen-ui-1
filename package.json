@@ -4,7 +4,7 @@
   "private": true,
   "description": "Projet de référence Generative UI : Angular 21 + agents Python (ADK) avec AG-UI, A2UI, A2A et MCP.",
   "scripts": {
-    "dev": "nx run-many -t serve --parallel=4 --outputStyle=stream",
+    "dev": "nx run-many -t serve --parallel=5 --outputStyle=stream",
     "test": "nx run-many -t test",
     "lint": "nx run-many -t lint",
     "e2e": "nx run web:e2e",

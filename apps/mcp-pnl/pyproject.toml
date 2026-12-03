@@ -2,7 +2,7 @@
 name = "mcp-pnl"
 version = "0.1.0"
 requires-python = ">=3.13"
-dependencies = ["py-common", "mcp", "duckdb"]
+dependencies = ["py-common", "mcp", "httpx"]
 
 [build-system]
 requires = ["hatchling"]

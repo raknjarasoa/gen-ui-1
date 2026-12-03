@@ -1,0 +1,67 @@
+{
+  "id": "eqd",
+  "kind": "cockpit",
+  "title": "Cockpit Equity",
+  "widgets": [
+    {
+      "id": "w-1",
+      "title": "PnL jour par desk",
+      "visual": {"type": "chart", "display": "chart", "chartType": "column", "presentation": {}},
+      "gridConfig": {"datasource": "pnl", "measures": ["pnl_daily"], "groupBy": ["desk"], "filters": {}, "asOf": null}
+    },
+    {
+      "id": "w-2",
+      "title": "PnL MTD par desk",
+      "visual": {"type": "chart", "display": "chart", "chartType": "column", "presentation": {}},
+      "gridConfig": {"datasource": "pnl", "measures": ["pnl_mtd"], "groupBy": ["desk"], "filters": {}, "asOf": null}
+    },
+    {
+      "id": "w-3",
+      "title": "PnL YTD par métier",
+      "visual": {"type": "chart", "display": "chart", "chartType": "bar", "presentation": {}},
+      "gridConfig": {"datasource": "pnl", "measures": ["pnl_ytd"], "groupBy": ["business_line"], "filters": {}, "asOf": null}
+    },
+    {
+      "id": "w-4",
+      "title": "PnL jour par book · Equity Derivatives",
+      "visual": {"type": "chart", "display": "chart", "chartType": "column", "presentation": {}},
+      "gridConfig": {"datasource": "pnl", "measures": ["pnl_daily"], "groupBy": ["book"], "filters": {"desk": ["Equity Derivatives"]}, "asOf": null}
+    },
+    {
+      "id": "w-5",
+      "title": "PnL MTD par book",
+      "visual": {"type": "table", "display": "grid", "chartType": null, "presentation": {}},
+      "gridConfig": {"datasource": "pnl", "measures": ["pnl_mtd"], "groupBy": ["book"], "filters": {}, "asOf": null}
+    },
+    {
+      "id": "w-6",
+      "title": "PnL jour par trader",
+      "visual": {"type": "chart", "display": "grid", "chartType": "bar", "presentation": {}},
+      "gridConfig": {"datasource": "pnl", "measures": ["pnl_daily"], "groupBy": ["trader"], "filters": {}, "asOf": null}
+    },
+    {
+      "id": "w-7",
+      "title": "PnL jour par instrument · Equity Cash",
+      "visual": {"type": "table", "display": "grid", "chartType": null, "presentation": {}},
+      "gridConfig": {"datasource": "pnl", "measures": ["pnl_daily"], "groupBy": ["instrument"], "filters": {"desk": ["Equity Cash"]}, "asOf": null}
+    },
+    {
+      "id": "w-8",
+      "title": "PnL MTD par trader",
+      "visual": {"type": "table", "display": "grid", "chartType": null, "presentation": {}},
+      "gridConfig": {"datasource": "pnl", "measures": ["pnl_mtd"], "groupBy": ["trader"], "filters": {}, "asOf": null}
+    },
+    {
+      "id": "w-9",
+      "title": "PnL jour par métier",
+      "visual": {"type": "chart", "display": "chart", "chartType": "pie", "presentation": {}},
+      "gridConfig": {"datasource": "pnl", "measures": ["pnl_daily"], "groupBy": ["business_line"], "filters": {}, "asOf": null}
+    },
+    {
+      "id": "w-10",
+      "title": "PnL jour / YTD par desk › book",
+      "visual": {"type": "table", "display": "grid", "chartType": null, "presentation": {}},
+      "gridConfig": {"datasource": "pnl", "measures": ["pnl_daily", "pnl_ytd"], "groupBy": ["desk", "book"], "filters": {}, "asOf": null}
+    }
+  ]
+}

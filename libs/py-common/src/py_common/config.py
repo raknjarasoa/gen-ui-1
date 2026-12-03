@@ -21,8 +21,10 @@ class Settings(BaseSettings):
     orchestrator_port: int = 8100
     data_agent_port: int = 8101
     mcp_port: int = 8102
+    app_api_port: int = 8103
     mcp_url: str = "http://127.0.0.1:8102/mcp"
     data_agent_url: str = "http://127.0.0.1:8101"
+    app_api_url: str = "http://127.0.0.1:8103"
     # fixture: tiny hand-checkable dataset (210 EUR). demo: generated year of PnL.
     dataset: Literal["fixture", "demo"] = "demo"
 

@@ -1,11 +1,10 @@
-"""PnL data agent, exposed over A2A.
+"""PnL data agent, exposed over A2A. It returns totals and explanations, never rows (rows go app-api -> widget).
 
-Two paths, chosen by the shape of the incoming A2A message:
-  * a DataPart query {"measures", "dimensions", "filters", "as_of"}  -> deterministic: one MCP call, no LLM.
-    The rows go back as an A2A DataPart and never enter any LLM context.
-  * a DataPart {"explain": {"lines": [{book, trader}], "as_of"}}     -> deterministic explain of exact lines.
-  * a text question ("pourquoi EQD-PAR-03 perd 2 M ?")             -> the `explainer` LLM agent, which may
-    only use the small aggregated tools (semantic_layer, pnl_explain), never the row-level compute_pnl.
+Three paths, chosen by the shape of the incoming A2A message:
+  * a DataPart {"measures", "group_by", "filters", "as_of"}     -> deterministic: MCP pnl_totals, no LLM.
+  * a DataPart {"explain": {"lines": [{book, trader}], "as_of"}} -> deterministic explain of exact lines.
+  * a text question ("pourquoi EQD-PAR-03 perd 2 M ?")          -> the `explainer` LLM agent (semantic_layer,
+    pnl_explain).
 """
 
 import json
@@ -66,10 +65,10 @@ async def call_mcp(tool: str, args: dict) -> dict:
     return result.structured_content or json.loads(result.content[0].text)
 
 
-async def compute_pnl(query: dict) -> dict:
+async def compute(query: dict) -> dict:
     if "explain" in query:
         return await call_mcp("pnl_explain", {k: query["explain"].get(k) for k in ("lines", "as_of")})
-    return await call_mcp("compute_pnl", {k: query.get(k) for k in ("measures", "dimensions", "filters", "as_of")})
+    return await call_mcp("pnl_totals", {k: query.get(k) for k in ("measures", "group_by", "filters", "as_of")})
 
 
 explainer = LlmAgent(
@@ -84,7 +83,7 @@ explainer = LlmAgent(
     tools=[
         McpToolset(
             connection_params=StreamableHTTPConnectionParams(url=settings.mcp_url),
-            tool_filter=["semantic_layer", "pnl_explain"],  # compute_pnl (row level) is not offered to the LLM
+            tool_filter=["semantic_layer", "pnl_explain"],
             header_provider=lambda _ctx: {"x-trace-id": current_trace.get()},
         )
     ],
@@ -100,11 +99,11 @@ class PnlDataAgent(BaseAgent):
         if query is not None:
             log.info("a2a.task", path="compute (sans LLM)", query=query)
             try:
-                result = await compute_pnl(query)
+                result = await compute(query)
             except ValueError as exc:  # a business error goes back as data, so the caller can tell the user why
                 log.warning("a2a.task.rejected", error=str(exc))
                 result = {"erreur": str(exc)}
-            log.info("a2a.artifact", rows=len(result.get("rows", [])), totals=result.get("totals", result.get("total")))
+            log.info("a2a.artifact", totals=result.get("totals", result.get("total")))
             yield Event(
                 author=self.name,
                 invocation_id=ctx.invocation_id,
@@ -119,6 +118,6 @@ class PnlDataAgent(BaseAgent):
 
 root_agent = PnlDataAgent(
     name="pnl_data_agent",
-    description="Calcule le PnL (jour, MTD, YTD) par desk, book, trader, et explique les pertes par facteurs.",
+    description="Donne les totaux de PnL (jour, MTD, YTD) et explique les pertes par facteurs.",
     sub_agents=[explainer],
 )

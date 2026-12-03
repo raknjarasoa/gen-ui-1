@@ -4,7 +4,7 @@ import shutil
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
-from mcp_pnl.pnl import PnlStore
+from app_api.pnl import PnlStore
 from py_common.config import REPO_ROOT
 
 

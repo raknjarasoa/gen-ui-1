@@ -8,11 +8,11 @@ from collections import defaultdict
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 
+import httpx
 from contracts.view_spec import ViewSpec
-from py_common import get_logger
+from py_common import get_logger, settings
 
 from orchestrator import render
-from orchestrator.a2a_client import ask_data_agent
 
 log = get_logger()
 current_trace: ContextVar[str] = ContextVar("current_trace", default="")
@@ -38,20 +38,14 @@ THREADS: dict[str, Thread] = defaultdict(Thread)
 async def show(thread_id: str, view: ViewSpec) -> dict:
     """Fetch the data for `view` through A2A, queue the A2UI messages, return a short summary for the LLM."""
     thread = THREADS[thread_id]
-    reply = await ask_data_agent(
-        {
-            "measures": view.measures,
-            "dimensions": view.data_dimensions(),
-            "filters": view.filters,
-            "as_of": view.asOf.isoformat() if view.asOf else None,
-        },
-        current_trace.get(),
-    )
-    if not reply["data"]:
-        raise RuntimeError("le data-agent n'a renvoyé aucune donnée")
-    data = reply["data"][0]
-    if "erreur" in data:  # refused by the data agent: tell the LLM, keep the current view
-        return {"erreur": data["erreur"]}
+    # shortcut: bridge until step 4 of plan v5, which deletes this file: the old chat reads rows from app-api.
+    body = {"measures": view.measures, "groupBy": view.groupBy, "filters": view.filters}
+    async with httpx.AsyncClient(base_url=settings.app_api_url, headers={"x-trace-id": current_trace.get()}) as http:
+        response = await http.post("/api/compute", json={**body, "asOf": view.asOf.isoformat() if view.asOf else None})
+    if response.status_code == 400:  # refused by the backend: tell the LLM, keep the current view
+        return {"erreur": response.json()["detail"]}
+    response.raise_for_status()
+    data = response.json()
     view = render.drawable(view, data["rows"])
     views_changed = thread.view is None or thread.view.views != view.views
     messages = render.main_surface(view, data, created=render.MAIN in thread.created, views_changed=views_changed)

@@ -1,0 +1,13 @@
+{
+  "id": "pnl-desk",
+  "kind": "vue",
+  "title": "PnL par desk",
+  "widgets": [
+    {
+      "id": "w-1",
+      "title": "PnL jour par desk",
+      "visual": {"type": "chart", "display": "grid", "chartType": "column", "presentation": {}},
+      "gridConfig": {"datasource": "pnl", "measures": ["pnl_daily"], "groupBy": ["desk"], "filters": {}, "asOf": null}
+    }
+  ]
+}

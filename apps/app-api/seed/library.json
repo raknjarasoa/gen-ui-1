@@ -1,0 +1,42 @@
+[
+  {
+    "ref": "pnl-ytd-desk",
+    "config": {
+      "title": "PnL YTD par desk",
+      "visual": {"type": "chart", "display": "chart", "chartType": "column", "presentation": {}},
+      "gridConfig": {"datasource": "pnl", "measures": ["pnl_ytd"], "groupBy": ["desk"], "filters": {}, "asOf": null}
+    }
+  },
+  {
+    "ref": "pnl-daily-book",
+    "config": {
+      "title": "PnL jour par book",
+      "visual": {"type": "chart", "display": "chart", "chartType": "column", "presentation": {}},
+      "gridConfig": {"datasource": "pnl", "measures": ["pnl_daily"], "groupBy": ["book"], "filters": {}, "asOf": null}
+    }
+  },
+  {
+    "ref": "pnl-mtd-trader",
+    "config": {
+      "title": "PnL MTD par trader",
+      "visual": {"type": "chart", "display": "chart", "chartType": "bar", "presentation": {}},
+      "gridConfig": {"datasource": "pnl", "measures": ["pnl_mtd"], "groupBy": ["trader"], "filters": {}, "asOf": null}
+    }
+  },
+  {
+    "ref": "pnl-daily-instrument",
+    "config": {
+      "title": "PnL jour par instrument",
+      "visual": {"type": "table", "display": "grid", "chartType": null, "presentation": {}},
+      "gridConfig": {"datasource": "pnl", "measures": ["pnl_daily"], "groupBy": ["instrument"], "filters": {}, "asOf": null}
+    }
+  },
+  {
+    "ref": "pnl-ytd-business-line",
+    "config": {
+      "title": "PnL YTD par métier",
+      "visual": {"type": "chart", "display": "chart", "chartType": "pie", "presentation": {}},
+      "gridConfig": {"datasource": "pnl", "measures": ["pnl_ytd"], "groupBy": ["business_line"], "filters": {}, "asOf": null}
+    }
+  }
+]

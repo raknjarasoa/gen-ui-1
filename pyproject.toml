@@ -8,7 +8,7 @@ dependencies = []
 dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.8", "httpx>=0.28"]
 
 [tool.uv.workspace]
-members = ["apps/mcp-pnl", "apps/data-agent", "apps/orchestrator", "libs/py-common", "libs/contracts", "libs/extras/py-replay"]
+members = ["apps/app-api", "apps/mcp-pnl", "apps/data-agent", "apps/orchestrator", "libs/py-common", "libs/contracts", "libs/extras/py-replay"]
 
 [tool.ruff]
 line-length = 120
